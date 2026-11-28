@@ -256,10 +256,14 @@ export default function VitrineScreen({ navigation }) {
 
         {/* HEADER / TOPBAR */}
         <View style={styles.topBar}>
-          <View style={{ width: 40 }} />
+          <View style={{ width: 34 }} />
           <Text style={styles.headerTitle}>VITRINE</Text>
-          <TouchableOpacity onPress={signOut} style={styles.clickable}>
-            <MaterialCommunityIcons name="logout" size={24} color="#978d9d" />
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Settings')}
+            style={styles.clickable}
+            accessibilityLabel="Configurações e Conta"
+          >
+            <MaterialCommunityIcons name="cog-outline" size={23} color="#978d9d" />
           </TouchableOpacity>
         </View>
 

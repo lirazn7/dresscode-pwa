@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dresscode-pwa-v3';
+const CACHE_NAME = 'dresscode-pwa-v4';
 const STATIC_SHELL = ['/', '/manifest.json', '/pwa-192.png', '/pwa-512.png'];
 
 self.addEventListener('install', (event) => {

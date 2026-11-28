@@ -101,23 +101,46 @@ export default function LoginScreen({ navigation }) {
       );
     }
     if (!email.trim() || !password.trim()) {
-      return Alert.alert('Atenção', 'Preencha e-mail e senha.');
+      return Alert.alert('Atenção', 'Preencha seu e-mail ou @username e a senha.');
     }
     setLoading(true);
 
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+      const rawIdentifier = email.trim().toLowerCase();
+      let resolvedEmail = rawIdentifier;
+
+      // Se digitou @username ou um username sem domínio de e-mail, busca o e-mail correspondente no Firestore
+      const isEmailFormat = rawIdentifier.includes('@') && !rawIdentifier.startsWith('@') && rawIdentifier.includes('.');
+      if (!isEmailFormat) {
+        const cleanUsername = rawIdentifier.replace(/^@/, '');
+        const qUser = query(collection(db, 'users'), where('username', '==', cleanUsername));
+        const snap = await getDocs(qUser);
+
+        if (snap.empty) {
+          setLoading(false);
+          return Alert.alert('Conta não encontrada', `Não encontramos nenhum perfil com @${cleanUsername}.`);
+        }
+
+        const foundData = snap.docs[0].data();
+        if (!foundData?.email) {
+          setLoading(false);
+          return Alert.alert('Erro', 'Esta conta não possui um e-mail vinculado para login com senha.');
+        }
+        resolvedEmail = foundData.email.trim().toLowerCase();
+      }
+
+      const userCredential = await signInWithEmailAndPassword(auth, resolvedEmail, password);
       const user = userCredential.user;
       const userDoc = await getDoc(doc(db, 'users', user.uid));
 
       if (userDoc.exists()) {
-        runWelcomeTransition(userDoc.data());
+        runWelcomeTransition({ uid: user.uid, ...userDoc.data() });
       } else {
         Alert.alert('Erro', 'Perfil não encontrado no banco.');
       }
     } catch (e) {
       console.log(e);
-      Alert.alert('Acesso Negado', 'E-mail ou senha incorretos.');
+      Alert.alert('Acesso Negado', 'E-mail/@username ou senha incorretos.');
     } finally {
       setLoading(false);
     }
@@ -213,18 +236,22 @@ export default function LoginScreen({ navigation }) {
                       style={[styles.inputWrapper, focusedField === 'login-email' && styles.inputWrapperFocused]}
                       onPress={() => emailRef.current?.focus()}
                     >
-                      <MaterialCommunityIcons name="email-outline" size={20} color={focusedField === 'login-email' ? '#ddb7ff' : '#978d9d'} style={styles.iconStyle} />
+                      <MaterialCommunityIcons
+                        name={email.trim().startsWith('@') ? 'at' : 'account-circle-outline'}
+                        size={20}
+                        color={focusedField === 'login-email' ? '#ddb7ff' : '#978d9d'}
+                        style={styles.iconStyle}
+                      />
                       <TextInput
                         ref={emailRef}
                         style={styles.input}
-                        placeholder="Email"
+                        placeholder="E-mail ou @username"
                         placeholderTextColor="#978d9d"
                         value={email}
                         onChangeText={setEmail}
                         autoCapitalize="none"
                         autoCorrect={false}
-                        autoComplete="email"
-                        keyboardType="email-address"
+                        autoComplete="username"
                         returnKeyType="next"
                         onFocus={() => setFocusedField('login-email')}
                         onBlur={() => setFocusedField((prev) => (prev === 'login-email' ? null : prev))}

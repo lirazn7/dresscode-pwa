@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, FlatList, Image, useWindowDimensions,
   TouchableOpacity, ActivityIndicator, Modal, TextInput, Platform, StatusBar, SafeAreaView,
-  KeyboardAvoidingView, Alert, RefreshControl, ScrollView, Pressable
+  KeyboardAvoidingView, Alert, RefreshControl, ScrollView, Pressable, Linking, Share
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -13,11 +13,23 @@ import {
   doc, getDoc, updateDoc, collection, getDocs, query, where, orderBy
 } from 'firebase/firestore';
 import { toggleFollow, deletePost } from '../services/postService';
+import { sanitizeUsernameInput, saveUserProfileChanges } from '../services/userService';
 import { useAuth } from '../contexts/AuthContext';
 import BottomNav from '../components/BottomNav';
 
+const STYLE_OPTIONS = [
+  'Streetwear',
+  'Minimalista',
+  'Casual Chic',
+  'Alfaiataria',
+  'Vintage',
+  'Athleisure',
+  'Y2K',
+  'All Black',
+];
+
 export default function ProfileScreen({ route, navigation }) {
-  const { user: authUser, refreshUser, signOut } = useAuth();
+  const { user: authUser, refreshUser, updateUserSession } = useAuth();
   const { width: windowWidth } = useWindowDimensions();
   const appWidth = Math.min(windowWidth, 480);
   const columnWidth = (appWidth - 42) / 2;
@@ -33,30 +45,39 @@ export default function ProfileScreen({ route, navigation }) {
   const [profileInfo, setProfileInfo] = useState(profileUser || {});
   const [userPosts, setUserPosts] = useState([]);
   const [stats, setStats] = useState({ posts: 0, followers: 0, following: 0 });
-  const [bio, setBio] = useState('');
   const [avatarUrl, setAvatarUrl] = useState(profileUser?.avatar_url || '');
 
   const [loading, setLoading] = useState(true);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Modal Completo: Editar Perfil Público
   const [isEditing, setIsEditing] = useState(false);
-  const [editBioText, setEditBioText] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [editNome, setEditNome] = useState('');
+  const [editUsername, setEditUsername] = useState('');
+  const [editBio, setEditBio] = useState('');
+  const [editEstilo, setEditEstilo] = useState('');
+  const [editLocalizacao, setEditLocalizacao] = useState('');
+  const [editWebsite, setEditWebsite] = useState('');
 
   const [isFollowingProfile, setIsFollowingProfile] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
-
-  // Alteração de senha
-  const [isChangingPassword, setIsChangingPassword] = useState(false);
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordLoading, setPasswordLoading] = useState(false);
 
   // Modal de detalhe de post na grade
   const [selectedPost, setSelectedPost] = useState(null);
 
   // Modal de lista de Seguidores / Seguindo
   const [followListModal, setFollowListModal] = useState({ visible: false, title: '', users: [], loading: false });
+
+  const populateEditFields = (info) => {
+    setEditNome(info?.nome || '');
+    setEditUsername(info?.username || '');
+    setEditBio(info?.bio || '');
+    setEditEstilo(info?.estilo || '');
+    setEditLocalizacao(info?.localizacao || '');
+    setEditWebsite(info?.website || '');
+  };
 
   const fetchProfileData = async (isRefresh = false) => {
     if (!profileUserId) {
@@ -71,9 +92,8 @@ export default function ProfileScreen({ route, navigation }) {
       const userSnap = await getDoc(userDocRef);
 
       if (userSnap.exists()) {
-        const userData = userSnap.data();
-        setProfileInfo({ id: profileUserId, ...userData });
-        setBio(userData.bio || '');
+        const userData = { id: profileUserId, uid: profileUserId, ...userSnap.data() };
+        setProfileInfo(userData);
         setAvatarUrl(userData.avatar_url || '');
       } else {
         setProfileInfo(profileUser || {});
@@ -126,7 +146,90 @@ export default function ProfileScreen({ route, navigation }) {
     fetchProfileData();
   }, [profileUserId]);
 
+  // Se veio de Configurações clicando em "Editar Perfil Público", abre o modal automaticamente
+  useEffect(() => {
+    if (isMyProfile && route?.params?.openEditProfile) {
+      populateEditFields(profileInfo?.username ? profileInfo : authUser);
+      setIsEditing(true);
+    }
+  }, [route?.params?.openEditProfile, isMyProfile]);
+
   const handlePullToRefresh = () => fetchProfileData(true);
+
+  const openEditProfileModal = () => {
+    populateEditFields(profileInfo);
+    setIsEditing(true);
+  };
+
+  const handleSaveProfile = async () => {
+    if (!isMyProfile || !currentUserId) return;
+    setSavingProfile(true);
+    try {
+      const updatedFields = await saveUserProfileChanges(
+        currentUserId,
+        {
+          nome: editNome,
+          username: editUsername,
+          bio: editBio,
+          estilo: editEstilo,
+          localizacao: editLocalizacao,
+          website: editWebsite,
+        },
+        profileInfo
+      );
+
+      const nextProfile = { ...profileInfo, ...updatedFields };
+      setProfileInfo(nextProfile);
+      await updateUserSession?.(updatedFields);
+      await refreshUser?.();
+
+      // Atualiza username exibido nos posts locais da grade caso tenha mudado
+      if (updatedFields.username) {
+        setUserPosts((prev) =>
+          prev.map((p) => ({ ...p, username: updatedFields.username, nome: updatedFields.nome || p.nome }))
+        );
+      }
+
+      setIsEditing(false);
+      Alert.alert('Perfil atualizado!', 'Suas informações de perfil foram salvas.');
+    } catch (err) {
+      Alert.alert('Atenção', err.message || 'Não foi possível salvar as alterações do perfil.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleShareProfile = async () => {
+    const handle = profileInfo?.username || authUser?.username || 'user';
+    const baseUrl =
+      Platform.OS === 'web' && typeof window !== 'undefined'
+        ? window.location.origin
+        : 'https://dresscode-pwa.onrender.com';
+    const text = `Confira os looks de @${handle} no DressCode!`;
+
+    try {
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined') {
+        if (navigator.share) {
+          await navigator.share({ title: `@${handle} no DressCode`, text, url: baseUrl });
+          return;
+        }
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(`${text} ${baseUrl}`);
+          Alert.alert('Perfil copiado!', `Link de @${handle} copiado para compartilhar.`);
+          return;
+        }
+      }
+      await Share.share({ message: `${text} ${baseUrl}` });
+    } catch (_) {}
+  };
+
+  const handleOpenWebsite = (rawUrl) => {
+    if (!rawUrl) return;
+    const formatted = /^https?:\/\//i.test(rawUrl.trim()) ? rawUrl.trim() : `https://${rawUrl.trim()}`;
+    Linking.openURL(formatted).catch(() => {
+      Alert.alert('Link inválido', 'Não foi possível abrir este endereço.');
+    });
+  };
 
   const openFollowList = async (type) => {
     const title = type === 'followers' ? 'Seguidores' : 'Seguindo';
@@ -179,55 +282,6 @@ export default function ProfileScreen({ route, navigation }) {
     setFollowLoading(false);
   };
 
-  const handleSaveBio = async () => {
-    try {
-      const userDocRef = doc(db, 'users', profileUserId);
-      await updateDoc(userDocRef, { bio: editBioText.trim() });
-      setBio(editBioText.trim());
-      setIsEditing(false);
-    } catch (error) {
-      Alert.alert('Erro', 'Não foi possível salvar a bio.');
-    }
-  };
-
-  const handleUpdatePassword = async () => {
-    if (!newPassword.trim()) {
-      return Alert.alert('Atenção', 'Digite a nova senha.');
-    }
-    if (newPassword !== confirmPassword) {
-      return Alert.alert('Erro', 'As senhas não coincidem.');
-    }
-    if (newPassword.length < 6) {
-      return Alert.alert('Erro', 'A senha deve ter pelo menos 6 caracteres.');
-    }
-
-    setPasswordLoading(true);
-    try {
-      const { updatePassword } = require('firebase/auth');
-      const { auth } = require('../database/firebase');
-      if (auth.currentUser) {
-        await updatePassword(auth.currentUser, newPassword);
-        Alert.alert('Sucesso', 'Senha alterada com sucesso!');
-        setIsChangingPassword(false);
-        setNewPassword('');
-        setConfirmPassword('');
-      } else {
-        Alert.alert('Erro', 'Usuário não autenticado.');
-      }
-    } catch (error) {
-      if (error.code === 'auth/requires-recent-login') {
-        Alert.alert(
-          'Reautenticação necessária',
-          'Por segurança, saia da conta e entre novamente antes de alterar a senha.'
-        );
-      } else {
-        Alert.alert('Erro', 'Não foi possível alterar a senha. Tente novamente.');
-      }
-    } finally {
-      setPasswordLoading(false);
-    }
-  };
-
   const handleUpdateAvatar = async () => {
     if (!isMyProfile) return;
 
@@ -251,6 +305,8 @@ export default function ProfileScreen({ route, navigation }) {
         await updateDoc(userDocRef, { avatar_url: finalAvatarString });
 
         setAvatarUrl(finalAvatarString);
+        setProfileInfo((prev) => ({ ...prev, avatar_url: finalAvatarString }));
+        await updateUserSession?.({ avatar_url: finalAvatarString });
         await refreshUser?.();
         Alert.alert('Sucesso', 'Sua foto de perfil foi atualizada!');
       } catch (error) {
@@ -283,6 +339,10 @@ export default function ProfileScreen({ route, navigation }) {
 
   const displayName = profileInfo?.nome || profileUser?.nome || 'Usuário';
   const displayUsername = profileInfo?.username || profileUser?.username || 'user';
+  const displayBio = profileInfo?.bio || '';
+  const displayEstilo = profileInfo?.showStyleBadge !== false ? profileInfo?.estilo : '';
+  const displayLocal = profileInfo?.localizacao || '';
+  const displayWebsite = profileInfo?.website || '';
 
   const renderProfileHeader = () => (
     <View style={styles.headerArea}>
@@ -315,16 +375,37 @@ export default function ProfileScreen({ route, navigation }) {
       <Text style={styles.profileName}>{displayName}</Text>
       <Text style={styles.profileHandle}>@{displayUsername}</Text>
 
-      {bio || isMyProfile ? (
-        <TouchableOpacity
-          disabled={!isMyProfile}
-          onPress={() => {
-            setEditBioText(bio);
-            setIsEditing(true);
-          }}
-        >
-          <Text style={[styles.bioDisplay, !bio && styles.bioPlaceholder]}>
-            {bio || 'Toque para adicionar uma bio sobre seu estilo...'}
+      {/* PÍLULAS DE ESTILO E LOCALIZAÇÃO */}
+      {(displayEstilo || displayLocal) ? (
+        <View style={styles.metaBadgesRow}>
+          {displayEstilo ? (
+            <View style={styles.styleBadge}>
+              <MaterialCommunityIcons name="auto-fix" size={13} color="#ddb7ff" />
+              <Text style={styles.styleBadgeText}>{displayEstilo}</Text>
+            </View>
+          ) : null}
+          {displayLocal ? (
+            <View style={styles.locationBadge}>
+              <MaterialCommunityIcons name="map-marker-outline" size={13} color="#978d9d" />
+              <Text style={styles.locationBadgeText}>{displayLocal}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {displayBio || isMyProfile ? (
+        <TouchableOpacity disabled={!isMyProfile} onPress={openEditProfileModal}>
+          <Text style={[styles.bioDisplay, !displayBio && styles.bioPlaceholder]}>
+            {displayBio || 'Toque em Editar Perfil para contar sobre seu estilo...'}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
+
+      {displayWebsite ? (
+        <TouchableOpacity style={styles.websiteLinkRow} onPress={() => handleOpenWebsite(displayWebsite)}>
+          <MaterialCommunityIcons name="link-variant" size={15} color="#ba7ef4" />
+          <Text style={styles.websiteLinkText} numberOfLines={1}>
+            {displayWebsite.replace(/^https?:\/\//i, '')}
           </Text>
         </TouchableOpacity>
       ) : null}
@@ -346,42 +427,43 @@ export default function ProfileScreen({ route, navigation }) {
 
       {isMyProfile ? (
         <View style={styles.myActionsRow}>
-          <TouchableOpacity
-            style={styles.editActionBtn}
-            onPress={() => {
-              setEditBioText(bio);
-              setIsEditing(true);
-            }}
-          >
-            <MaterialCommunityIcons name="pencil-outline" size={16} color="#ddb7ff" />
-            <Text style={styles.editActionText}>Editar Bio</Text>
+          <TouchableOpacity style={styles.editActionBtn} onPress={openEditProfileModal}>
+            <MaterialCommunityIcons name="account-edit-outline" size={17} color="#160d22" />
+            <Text style={styles.editActionPrimaryText}>Editar Perfil</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.editActionBtn} onPress={() => setIsChangingPassword(true)}>
-            <MaterialCommunityIcons name="lock-outline" size={16} color="#ddb7ff" />
-            <Text style={styles.editActionText}>Alterar Senha</Text>
+          <TouchableOpacity style={styles.secondaryActionBtn} onPress={handleShareProfile}>
+            <MaterialCommunityIcons name="share-variant-outline" size={16} color="#ddb7ff" />
+            <Text style={styles.secondaryActionText}>Compartilhar</Text>
           </TouchableOpacity>
         </View>
       ) : (
-        <TouchableOpacity
-          style={isFollowingProfile ? styles.followingActionBtn : styles.followActionBtn}
-          onPress={handleToggleFollow}
-          disabled={followLoading}
-        >
-          {followLoading ? (
-            <ActivityIndicator color={isFollowingProfile ? '#ddb7ff' : '#160d22'} size="small" />
-          ) : (
-            <>
-              <MaterialCommunityIcons
-                name={isFollowingProfile ? 'account-check-outline' : 'account-plus-outline'}
-                size={16}
-                color={isFollowingProfile ? '#ddb7ff' : '#160d22'}
-              />
-              <Text style={isFollowingProfile ? styles.followingActionText : styles.followActionText}>
-                {isFollowingProfile ? 'Seguindo' : 'Seguir'}
-              </Text>
-            </>
+        <View style={styles.myActionsRow}>
+          <TouchableOpacity
+            style={isFollowingProfile ? styles.followingActionBtn : styles.followActionBtn}
+            onPress={handleToggleFollow}
+            disabled={followLoading}
+          >
+            {followLoading ? (
+              <ActivityIndicator color={isFollowingProfile ? '#ddb7ff' : '#160d22'} size="small" />
+            ) : (
+              <>
+                <MaterialCommunityIcons
+                  name={isFollowingProfile ? 'account-check-outline' : 'account-plus-outline'}
+                  size={16}
+                  color={isFollowingProfile ? '#ddb7ff' : '#160d22'}
+                />
+                <Text style={isFollowingProfile ? styles.followingActionText : styles.followActionText}>
+                  {isFollowingProfile ? 'Seguindo' : 'Seguir'}
+                </Text>
+              </>
+            )}
+          </TouchableOpacity>
+          {profileInfo?.allowShare !== false && (
+            <TouchableOpacity style={styles.secondaryActionBtn} onPress={handleShareProfile}>
+              <MaterialCommunityIcons name="share-variant-outline" size={16} color="#ddb7ff" />
+            </TouchableOpacity>
           )}
-        </TouchableOpacity>
+        </View>
       )}
 
       <View style={styles.sectionDivider}>
@@ -397,7 +479,7 @@ export default function ProfileScreen({ route, navigation }) {
       <SafeAreaView style={styles.responsiveContainer}>
         <StatusBar barStyle="light-content" />
 
-        {/* TOP BAR INTELIGENTE */}
+        {/* TOP BAR — CONFIGURAÇÕES NO LUGAR CERTO (ÍCONE ENGRENAGEM) */}
         <View style={styles.topBar}>
           {!isMyProfile ? (
             <TouchableOpacity
@@ -406,22 +488,22 @@ export default function ProfileScreen({ route, navigation }) {
             >
               <MaterialCommunityIcons name="chevron-left" size={28} color="#ddb7ff" />
             </TouchableOpacity>
-          ) : authUser?.role === 'admin' ? (
-            <TouchableOpacity onPress={() => navigation.navigate('Admin')} style={styles.iconBtn}>
-              <MaterialCommunityIcons name="shield-crown-outline" size={22} color="#ddb7ff" />
-            </TouchableOpacity>
           ) : (
-            <View style={{ width: 32 }} />
+            <View style={{ width: 34 }} />
           )}
 
           <Text style={styles.topLogo}>@{displayUsername}</Text>
 
           {isMyProfile ? (
-            <TouchableOpacity onPress={signOut} style={styles.iconBtn} accessibilityLabel="Sair da conta">
-              <MaterialCommunityIcons name="logout" size={22} color="#978d9d" />
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Settings')}
+              style={styles.settingsBtn}
+              accessibilityLabel="Configurações e Conta"
+            >
+              <MaterialCommunityIcons name="cog-outline" size={23} color="#ddb7ff" />
             </TouchableOpacity>
           ) : (
-            <View style={{ width: 32 }} />
+            <View style={{ width: 34 }} />
           )}
         </View>
 
@@ -477,6 +559,164 @@ export default function ProfileScreen({ route, navigation }) {
           activeTab={isMyProfile ? 'Profile' : null}
           onReselect={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
         />
+
+        {/* MODAL COMPLETO: EDITAR PERFIL PÚBLICO */}
+        <Modal visible={isEditing} animationType="slide" transparent onRequestClose={() => setIsEditing(false)}>
+          <View style={styles.editModalOverlay}>
+            <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setIsEditing(false)} />
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.editSheet}>
+              <View style={styles.editSheetHeader}>
+                <TouchableOpacity onPress={() => setIsEditing(false)} disabled={savingProfile}>
+                  <Text style={styles.btnCancelText}>Cancelar</Text>
+                </TouchableOpacity>
+                <Text style={styles.editSheetTitle}>Editar Perfil</Text>
+                <TouchableOpacity onPress={handleSaveProfile} disabled={savingProfile}>
+                  {savingProfile ? (
+                    <ActivityIndicator size="small" color="#ddb7ff" />
+                  ) : (
+                    <Text style={styles.editSheetSaveText}>Salvar</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+
+              <ScrollView
+                contentContainerStyle={styles.editSheetBody}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              >
+                {/* FOTO DE PERFIL */}
+                <View style={styles.editPhotoSection}>
+                  <TouchableOpacity style={styles.editPhotoCircle} onPress={handleUpdateAvatar}>
+                    {uploadingAvatar ? (
+                      <ActivityIndicator color="#ba7ef4" />
+                    ) : avatarUrl ? (
+                      <Image source={{ uri: avatarUrl }} style={{ width: '100%', height: '100%' }} />
+                    ) : (
+                      <MaterialCommunityIcons name="account" size={38} color="#ba7ef4" />
+                    )}
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={handleUpdateAvatar}>
+                    <Text style={styles.changePhotoLabel}>Alterar foto de perfil</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* NOME */}
+                <Text style={styles.fieldLabel}>Nome de exibição</Text>
+                <View style={styles.fieldRow}>
+                  <MaterialCommunityIcons name="account-outline" size={19} color="#978d9d" style={{ marginRight: 10 }} />
+                  <TextInput
+                    style={styles.fieldInput}
+                    placeholder="Como você quer aparecer"
+                    placeholderTextColor="#786e80"
+                    value={editNome}
+                    onChangeText={setEditNome}
+                    maxLength={45}
+                  />
+                </View>
+
+                {/* @USERNAME */}
+                <Text style={styles.fieldLabel}>Identificador (@username e Login)</Text>
+                <View style={styles.fieldRow}>
+                  <Text style={styles.atSign}>@</Text>
+                  <TextInput
+                    style={styles.fieldInput}
+                    placeholder="seu.username"
+                    placeholderTextColor="#786e80"
+                    value={editUsername}
+                    onChangeText={(t) => setEditUsername(sanitizeUsernameInput(t))}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    maxLength={30}
+                  />
+                </View>
+                <Text style={styles.fieldHelper}>
+                  Você também pode entrar no app digitando @{editUsername || 'username'} na tela de Login.
+                </Text>
+
+                {/* BIO */}
+                <View style={styles.labelWithCounter}>
+                  <Text style={styles.fieldLabel}>Bio</Text>
+                  <Text style={styles.counterText}>{editBio.length}/150</Text>
+                </View>
+                <View style={styles.bioFieldBox}>
+                  <TextInput
+                    style={styles.bioTextArea}
+                    multiline
+                    maxLength={150}
+                    placeholder="Fale sobre suas referências, marcas favoritas e estilo..."
+                    placeholderTextColor="#786e80"
+                    value={editBio}
+                    onChangeText={setEditBio}
+                  />
+                </View>
+
+                {/* ESTILO PRINCIPAL */}
+                <Text style={styles.fieldLabel}>Estética / Estilo Principal</Text>
+                <View style={styles.styleChipsWrap}>
+                  {STYLE_OPTIONS.map((opt) => {
+                    const active = editEstilo === opt;
+                    return (
+                      <TouchableOpacity
+                        key={opt}
+                        style={[styles.styleChipOption, active && styles.styleChipOptionActive]}
+                        onPress={() => setEditEstilo(active ? '' : opt)}
+                      >
+                        <Text style={[styles.styleChipOptionText, active && styles.styleChipOptionTextActive]}>
+                          {opt}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                {/* LOCALIZAÇÃO */}
+                <Text style={styles.fieldLabel}>Localização (opcional)</Text>
+                <View style={styles.fieldRow}>
+                  <MaterialCommunityIcons name="map-marker-outline" size={19} color="#978d9d" style={{ marginRight: 10 }} />
+                  <TextInput
+                    style={styles.fieldInput}
+                    placeholder="Ex: São Paulo, SP"
+                    placeholderTextColor="#786e80"
+                    value={editLocalizacao}
+                    onChangeText={setEditLocalizacao}
+                    maxLength={40}
+                  />
+                </View>
+
+                {/* LINK / REDE SOCIAL */}
+                <Text style={styles.fieldLabel}>Link na Bio (opcional)</Text>
+                <View style={styles.fieldRow}>
+                  <MaterialCommunityIcons name="link-variant" size={19} color="#978d9d" style={{ marginRight: 10 }} />
+                  <TextInput
+                    style={styles.fieldInput}
+                    placeholder="Ex: instagram.com/seuuser ou sua loja"
+                    placeholderTextColor="#786e80"
+                    value={editWebsite}
+                    onChangeText={setEditWebsite}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    maxLength={80}
+                  />
+                </View>
+
+                {/* ATALHO PARA CONFIGURAÇÕES DE LOGIN */}
+                <TouchableOpacity
+                  style={styles.loginSettingsShortcut}
+                  onPress={() => {
+                    setIsEditing(false);
+                    navigation.navigate('Settings');
+                  }}
+                >
+                  <MaterialCommunityIcons name="shield-lock-outline" size={18} color="#ddb7ff" />
+                  <Text style={styles.loginSettingsShortcutText}>
+                    Configurações de Login, E-mail e Senha
+                  </Text>
+                  <MaterialCommunityIcons name="chevron-right" size={18} color="#ddb7ff" />
+                </TouchableOpacity>
+              </ScrollView>
+            </KeyboardAvoidingView>
+          </View>
+        </Modal>
 
         {/* MODAL DETALHE DO POST */}
         <Modal visible={!!selectedPost} animationType="fade" transparent onRequestClose={() => setSelectedPost(null)}>
@@ -580,91 +820,6 @@ export default function ProfileScreen({ route, navigation }) {
             </View>
           </View>
         </Modal>
-
-        {/* MODAL EDIÇÃO DE BIO */}
-        <Modal visible={isEditing} animationType="fade" transparent>
-          <View style={styles.modalOverlay}>
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalWrapper}>
-              <View style={styles.modalContent}>
-                <Text style={styles.modalHeader}>Editar Bio</Text>
-                <View style={styles.inputBox}>
-                  <TextInput
-                    style={styles.textInput}
-                    multiline
-                    maxLength={150}
-                    placeholder="Conte sobre seu estilo..."
-                    placeholderTextColor="#978d9d"
-                    value={editBioText}
-                    onChangeText={setEditBioText}
-                  />
-                </View>
-                <View style={styles.modalButtons}>
-                  <TouchableOpacity onPress={() => setIsEditing(false)}>
-                    <Text style={styles.btnCancelText}>Cancelar</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.btnSave} onPress={handleSaveBio}>
-                    <Text style={styles.btnSaveText}>Salvar</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </KeyboardAvoidingView>
-          </View>
-        </Modal>
-
-        {/* MODAL ALTERAR SENHA */}
-        <Modal visible={isChangingPassword} animationType="fade" transparent>
-          <View style={styles.modalOverlay}>
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalWrapper}>
-              <View style={styles.modalContent}>
-                <Text style={styles.modalHeader}>Alterar Senha</Text>
-
-                <View style={[styles.passwordBox, { marginBottom: 15 }]}>
-                  <TextInput
-                    style={styles.passwordInput}
-                    secureTextEntry
-                    placeholder="Nova senha (min. 6 caracteres)"
-                    placeholderTextColor="#978d9d"
-                    value={newPassword}
-                    onChangeText={setNewPassword}
-                  />
-                </View>
-
-                <View style={styles.passwordBox}>
-                  <TextInput
-                    style={styles.passwordInput}
-                    secureTextEntry
-                    placeholder="Confirme a nova senha"
-                    placeholderTextColor="#978d9d"
-                    value={confirmPassword}
-                    onChangeText={setConfirmPassword}
-                    returnKeyType="done"
-                    onSubmitEditing={handleUpdatePassword}
-                  />
-                </View>
-
-                <View style={styles.modalButtons}>
-                  <TouchableOpacity
-                    onPress={() => {
-                      setIsChangingPassword(false);
-                      setNewPassword('');
-                      setConfirmPassword('');
-                    }}
-                    disabled={passwordLoading}
-                  >
-                    <Text style={styles.btnCancelText}>Cancelar</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.btnSave} onPress={handleUpdatePassword} disabled={passwordLoading}>
-                    {passwordLoading ? (
-                      <ActivityIndicator color="#160d22" size="small" />
-                    ) : (
-                      <Text style={styles.btnSaveText}>Salvar</Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </KeyboardAvoidingView>
-          </View>
-        </Modal>
       </SafeAreaView>
     </View>
   );
@@ -692,7 +847,18 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255,255,255,0.05)',
     backgroundColor: '#131313',
   },
-  iconBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', cursor: 'pointer' },
+  iconBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', cursor: 'pointer' },
+  settingsBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#160d22',
+    borderWidth: 1,
+    borderColor: 'rgba(221,183,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+  },
   topLogo: { color: '#e5e2e1', fontSize: 16, fontWeight: '700', letterSpacing: 0.4 },
   gridList: { flex: 1, width: '100%' },
   headerArea: { alignItems: 'center', paddingTop: 22, paddingBottom: 6 },
@@ -722,14 +888,50 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(221,183,255,0.35)',
   },
   profileName: { color: '#e5e2e1', fontSize: 22, fontWeight: 'bold' },
-  profileHandle: { color: '#ba7ef4', fontSize: 14, letterSpacing: 0.6, marginTop: 2, marginBottom: 10 },
+  profileHandle: { color: '#ba7ef4', fontSize: 14, letterSpacing: 0.6, marginTop: 2, marginBottom: 8 },
+  metaBadgesRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginBottom: 10, paddingHorizontal: 24 },
+  styleBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(186,126,244,0.14)',
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(221,183,255,0.22)',
+  },
+  styleBadgeText: { color: '#ddb7ff', fontSize: 11, fontWeight: '700' },
+  locationBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#160d22',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  locationBadgeText: { color: '#978d9d', fontSize: 11, fontWeight: '600' },
   bioDisplay: { color: '#c8c0ce', textAlign: 'center', fontSize: 14, paddingHorizontal: 32, lineHeight: 20 },
   bioPlaceholder: { color: '#786e80', fontStyle: 'italic' },
+  websiteLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    maxWidth: '85%',
+    cursor: 'pointer',
+  },
+  websiteLinkText: { color: '#ddb7ff', fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
   statsContainer: {
     flexDirection: 'row',
     width: '88%',
     justifyContent: 'space-around',
-    marginVertical: 20,
+    marginVertical: 18,
     paddingVertical: 14,
     backgroundColor: '#160d22',
     borderRadius: 18,
@@ -739,8 +941,18 @@ const styles = StyleSheet.create({
   statItem: { alignItems: 'center', paddingHorizontal: 10 },
   statNum: { color: '#e5e2e1', fontSize: 19, fontWeight: 'bold' },
   statLab: { color: '#978d9d', fontSize: 10, letterSpacing: 1.8, marginTop: 4 },
-  myActionsRow: { flexDirection: 'row', gap: 10 },
+  myActionsRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   editActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ddb7ff',
+    paddingHorizontal: 22,
+    paddingVertical: 10,
+    borderRadius: 25,
+    cursor: 'pointer',
+  },
+  editActionPrimaryText: { color: '#160d22', fontSize: 13, fontWeight: 'bold', marginLeft: 7 },
+  secondaryActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#160d22',
@@ -748,10 +960,10 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 25,
     borderWidth: 1,
-    borderColor: 'rgba(221,183,255,0.2)',
+    borderColor: 'rgba(221,183,255,0.22)',
     cursor: 'pointer',
   },
-  editActionText: { color: '#e5e2e1', fontSize: 12, fontWeight: 'bold', marginLeft: 8 },
+  secondaryActionText: { color: '#e5e2e1', fontSize: 13, fontWeight: '600', marginLeft: 7 },
   followActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -807,18 +1019,112 @@ const styles = StyleSheet.create({
   postOverlayStats: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   postOverlayCount: { color: '#e5e2e1', fontSize: 11, fontWeight: '700' },
   postTag: { color: '#ddb7ff', fontSize: 10, fontWeight: 'bold', maxWidth: '65%' },
+
+  // MODAL EDITAR PERFIL (BOTTOM SHEET)
+  editModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'flex-end', alignItems: 'center' },
+  editSheet: {
+    width: '100%',
+    maxWidth: 480,
+    maxHeight: '90%',
+    backgroundColor: '#160d22',
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    borderWidth: 1,
+    borderColor: 'rgba(221,183,255,0.16)',
+  },
+  editSheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.07)',
+  },
+  editSheetTitle: { color: '#e5e2e1', fontSize: 17, fontWeight: 'bold' },
+  editSheetSaveText: { color: '#ddb7ff', fontSize: 15, fontWeight: 'bold' },
+  editSheetBody: { padding: 20, paddingBottom: 40 },
+  editPhotoSection: { alignItems: 'center', marginBottom: 20 },
+  editPhotoCircle: {
+    width: 82,
+    height: 82,
+    borderRadius: 41,
+    borderWidth: 2,
+    borderColor: '#ba7ef4',
+    overflow: 'hidden',
+    backgroundColor: '#131313',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  changePhotoLabel: { color: '#ddb7ff', fontSize: 13, fontWeight: '600' },
+  fieldLabel: { color: '#c8c0ce', fontSize: 12, fontWeight: '700', marginBottom: 6, marginTop: 12 },
+  labelWithCounter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, marginBottom: 6 },
+  counterText: { color: '#978d9d', fontSize: 11 },
+  fieldRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#131313',
+    borderRadius: 12,
+    height: 48,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  atSign: { color: '#ba7ef4', fontSize: 16, fontWeight: '700', marginRight: 6 },
+  fieldInput: {
+    flex: 1,
+    height: '100%',
+    paddingVertical: 0,
+    color: '#e5e2e1',
+    fontSize: 16,
+    outlineStyle: 'none',
+    backgroundColor: 'transparent',
+  },
+  fieldHelper: { color: '#978d9d', fontSize: 11, marginTop: 5, lineHeight: 15 },
+  bioFieldBox: {
+    backgroundColor: '#131313',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  bioTextArea: { color: '#e5e2e1', fontSize: 16, minHeight: 72, textAlignVertical: 'top', outlineStyle: 'none' },
+  styleChipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
+  styleChipOption: {
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: '#131313',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    cursor: 'pointer',
+  },
+  styleChipOptionActive: {
+    backgroundColor: 'rgba(186,126,244,0.22)',
+    borderColor: '#ba7ef4',
+  },
+  styleChipOptionText: { color: '#978d9d', fontSize: 12, fontWeight: '600' },
+  styleChipOptionTextActive: { color: '#ddb7ff', fontWeight: '700' },
+  loginSettingsShortcut: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 24,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: 'rgba(186, 126, 244, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(221, 183, 255, 0.18)',
+    cursor: 'pointer',
+  },
+  loginSettingsShortcutText: { flex: 1, color: '#ddb7ff', fontSize: 13, fontWeight: '600' },
+
+  // OUTROS MODAIS
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'center', alignItems: 'center', padding: 20 },
-  modalWrapper: { width: '100%', maxWidth: 420 },
   modalContent: { backgroundColor: '#160d22', borderRadius: 20, padding: 24, borderWidth: 1, borderColor: 'rgba(221,183,255,0.14)' },
   modalHeader: { color: '#e5e2e1', fontSize: 19, fontWeight: 'bold', marginBottom: 18 },
-  inputBox: { backgroundColor: '#131313', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  textInput: { color: '#e5e2e1', fontSize: 16, minHeight: 80, textAlignVertical: 'top', outlineStyle: 'none' },
-  passwordBox: { backgroundColor: '#160d22', borderRadius: 12, paddingHorizontal: 14, height: 50, justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  passwordInput: { color: '#e5e2e1', fontSize: 16, height: '100%', paddingVertical: 0, outlineStyle: 'none', backgroundColor: 'transparent' },
-  modalButtons: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', marginTop: 22, gap: 22 },
-  btnCancelText: { color: '#978d9d', fontWeight: 'bold' },
-  btnSave: { backgroundColor: '#ba7ef4', paddingHorizontal: 24, paddingVertical: 11, borderRadius: 12 },
-  btnSaveText: { color: '#160d22', fontWeight: 'bold' },
+  btnCancelText: { color: '#978d9d', fontWeight: 'bold', fontSize: 14 },
   postDetailModal: {
     width: '100%',
     maxWidth: 430,

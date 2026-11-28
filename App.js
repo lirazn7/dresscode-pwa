@@ -20,6 +20,7 @@ import ClosetCategoryScreen from './src/screens/ClosetCategoryScreen';
 import CreatePostScreen from './src/screens/CreatePostScreen';
 import AdminScreen from './src/screens/AdminScreen';
 import SetUsernameScreen from './src/screens/SetUsernameScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -37,6 +38,7 @@ const linking = {
       ClosetMain: 'meu-closet',
       ClosetCategory: 'colecao',
       Profile: 'perfil',
+      Settings: 'configuracoes',
       Admin: 'admin',
       SetUsername: 'definir-username',
     },
@@ -67,6 +69,11 @@ function AppStack({ currentRouteName }) {
           name="CreatePost"
           component={CreatePostScreen}
           options={{ animation: 'slide_from_bottom' }}
+        />
+        <Stack.Screen
+          name="Settings"
+          component={SettingsScreen}
+          options={{ animation: 'slide_from_right' }}
         />
         <Stack.Screen name="Admin" component={AdminScreen} />
         <Stack.Screen name="SetUsername" component={SetUsernameScreen} />

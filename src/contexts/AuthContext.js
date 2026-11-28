@@ -40,6 +40,14 @@ export const AuthProvider = ({ children }) => {
     await AsyncStorage.setItem('@dresscode_session', JSON.stringify(userData));
   };
 
+  const updateUserSession = async (partialData) => {
+    setUser((prev) => {
+      const merged = { ...(prev || {}), ...partialData };
+      AsyncStorage.setItem('@dresscode_session', JSON.stringify(merged)).catch(() => {});
+      return merged;
+    });
+  };
+
   const refreshUser = async () => {
     if (!user?.uid) return;
     try {
@@ -65,7 +73,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ signed: !!user, user, signIn, signOut, refreshUser, loadingContext }}>
+    <AuthContext.Provider value={{ signed: !!user, user, signIn, signOut, refreshUser, updateUserSession, loadingContext }}>
       {children}
     </AuthContext.Provider>
   );

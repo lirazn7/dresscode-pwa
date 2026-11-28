@@ -143,7 +143,14 @@ export default function StylistChat({ currentRouteName }) {
     }
   };
 
-  if (!user || currentRouteName === 'CreatePost' || currentRouteName === 'SetUsername') return null;
+  if (
+    !user ||
+    currentRouteName === 'CreatePost' ||
+    currentRouteName === 'SetUsername' ||
+    currentRouteName === 'Settings'
+  ) {
+    return null;
+  }
 
   return (
     <>

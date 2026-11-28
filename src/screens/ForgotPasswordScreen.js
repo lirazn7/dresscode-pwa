@@ -6,28 +6,45 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { sendPasswordResetEmail } from 'firebase/auth';
-import { auth } from '../database/firebase';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { auth, db } from '../database/firebase';
 
 export default function ForgotPasswordScreen({ navigation }) {
   const [email, setEmail] = useState('');
+  const [resolvedTargetEmail, setResolvedTargetEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const emailRef = useRef(null);
 
   const handleSendReset = async () => {
     if (!email.trim()) {
-      return Alert.alert('Atenção', 'Digite seu e-mail cadastrado.');
+      return Alert.alert('Atenção', 'Digite seu e-mail ou @username cadastrado.');
     }
 
     setLoading(true);
     try {
-      await sendPasswordResetEmail(auth, email.trim().toLowerCase());
+      const raw = email.trim().toLowerCase();
+      let targetEmail = raw;
+      const isEmailFormat = raw.includes('@') && !raw.startsWith('@') && raw.includes('.');
+
+      if (!isEmailFormat) {
+        const cleanUser = raw.replace(/^@/, '');
+        const snap = await getDocs(query(collection(db, 'users'), where('username', '==', cleanUser)));
+        if (snap.empty || !snap.docs[0].data()?.email) {
+          setLoading(false);
+          return Alert.alert('Não encontrado', `Não encontramos uma conta com @${cleanUser}.`);
+        }
+        targetEmail = snap.docs[0].data().email.trim().toLowerCase();
+      }
+
+      await sendPasswordResetEmail(auth, targetEmail);
+      setResolvedTargetEmail(targetEmail);
       setSent(true);
     } catch (error) {
       console.error(error);
       const message = error.code === 'auth/user-not-found'
         ? 'Não encontramos uma conta com este e-mail.'
-        : 'Não foi possível enviar o e-mail. Verifique o endereço informado.';
+        : 'Não foi possível enviar o e-mail. Verifique os dados informados.';
       Alert.alert('Erro', message);
     } finally {
       setLoading(false);
@@ -53,25 +70,24 @@ export default function ForgotPasswordScreen({ navigation }) {
               <Text style={styles.subtitle}>
                 {sent
                   ? 'Enviamos um link para redefinir sua senha. Verifique sua caixa de entrada e spam.'
-                  : 'Informe o e-mail da sua conta. Enviaremos um link para criar uma nova senha.'}
+                  : 'Informe o e-mail ou @username da sua conta. Enviaremos um link para criar uma nova senha.'}
               </Text>
             </View>
 
             {!sent ? (
               <View style={styles.card}>
                 <Pressable style={styles.inputWrapper} onPress={() => emailRef.current?.focus()}>
-                  <MaterialCommunityIcons name="email-outline" size={20} color="#978d9d" style={styles.iconStyle} />
+                  <MaterialCommunityIcons name="account-circle-outline" size={20} color="#978d9d" style={styles.iconStyle} />
                   <TextInput
                     ref={emailRef}
                     style={styles.input}
-                    placeholder="Seu e-mail"
+                    placeholder="Seu e-mail ou @username"
                     placeholderTextColor="#978d9d"
                     value={email}
                     onChangeText={setEmail}
                     autoCapitalize="none"
                     autoCorrect={false}
-                    autoComplete="email"
-                    keyboardType="email-address"
+                    autoComplete="username"
                     returnKeyType="send"
                     onSubmitEditing={handleSendReset}
                   />
@@ -90,7 +106,7 @@ export default function ForgotPasswordScreen({ navigation }) {
                 <View style={styles.successIcon}>
                   <MaterialCommunityIcons name="email-check-outline" size={48} color="#ba7ef4" />
                 </View>
-                <Text style={styles.successEmail}>{email.trim().toLowerCase()}</Text>
+                <Text style={styles.successEmail}>{resolvedTargetEmail || email.trim().toLowerCase()}</Text>
                 <Text style={styles.successHint}>
                   Abra o e-mail e clique no link para definir uma nova senha. O link expira em algumas horas.
                 </Text>
