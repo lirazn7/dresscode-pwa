@@ -54,6 +54,7 @@ export default function CreatePostScreen({ navigation }) {
       await addDoc(collection(db, 'posts'), {
         userid: secureUserId,
         username: user?.username || 'user_dresscode',
+        nome: user?.nome || user?.username || 'Usuário DressCode',
         imageuri: finalImageString, // O texto da imagem vai direto para o banco NoSQL!
         legenda: legenda.trim(),
         marcas: marcas.trim(),
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
   publishBtnWrapper: { borderRadius: 20, overflow: 'hidden' },
   publishBtn: { paddingHorizontal: 20, paddingVertical: 9, borderRadius: 20, alignItems: 'center', justifyContent: 'center', minWidth: 90 },
   publishBtnDisabled: { backgroundColor: '#160d22' },
-  publishText: { color: '#160d22', fontWeight: 'bold', fontSize: 14 },
+  publishText: { color: '#ffffff', fontWeight: 'bold', fontSize: 14 },
   publishTextDisabled: { color: '#6b6270' },
   scrollContent: { padding: 20, paddingBottom: 60 },
   imagePicker: { width: '100%', height: 380, backgroundColor: '#160d22', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginBottom: 10, borderWidth: 1, borderColor: 'rgba(186,126,244,0.2)', overflow: 'hidden' },

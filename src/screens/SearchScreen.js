@@ -1,35 +1,72 @@
-import React, { useState, useRef } from 'react';
-import { 
-  View, Text, TextInput, StyleSheet, FlatList, Image, 
-  TouchableOpacity, ActivityIndicator, SafeAreaView, StatusBar, Alert, Platform 
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  View, Text, TextInput, StyleSheet, FlatList, Image,
+  TouchableOpacity, ActivityIndicator, SafeAreaView, StatusBar, Alert, Platform, Pressable
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-
-// ── IMPORTAÇÕES DA INFRAESTRUTURA DO GOOGLE CLOUD ───────────────────────────
 import { db } from '../database/firebase';
 import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
+import { toggleFollow } from '../services/postService';
+import BottomNav from '../components/BottomNav';
 
 export default function SearchScreen({ navigation }) {
   const { user: currentUser } = useAuth();
-  
+  const currentUserId = currentUser?.uid || currentUser?.id;
+
   const [searchQuery, setSearchQuery] = useState('');
   const [results, setResults] = useState([]);
+  const [suggestedUsers, setSuggestedUsers] = useState([]);
+  const [followingMap, setFollowingMap] = useState({});
   const [loading, setLoading] = useState(false);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(true);
   const debounceRef = useRef(null);
+  const inputRef = useRef(null);
+  const listRef = useRef(null);
 
-  /**
-   * 🔍 SISTEMA DE BUSCA NOSQL (PREFIXO DE TEXTO)
-   * Usamos a técnica de corte de string \uf8ff para buscar usuários
-   * cujo username comece exatamente com os caracteres digitados.
-   * A consulta ao Firestore é feita com debounce para evitar uma leitura por tecla digitada.
-   */
+  // Carrega sugestões de perfis da comunidade e quem o usuário já segue
+  useEffect(() => {
+    const loadInitialCommunity = async () => {
+      if (!currentUserId) {
+        setLoadingSuggestions(false);
+        return;
+      }
+      try {
+        const [usersSnap, followSnap] = await Promise.all([
+          getDocs(query(collection(db, 'users'), limit(16))),
+          getDocs(query(collection(db, 'followers'), where('followerId', '==', currentUserId))),
+        ]);
+
+        const fMap = {};
+        followSnap.forEach((d) => {
+          const tId = d.data().targetId;
+          if (tId) fMap[tId] = true;
+        });
+        setFollowingMap(fMap);
+
+        const list = [];
+        usersSnap.forEach((docSnap) => {
+          if (docSnap.id !== currentUserId) {
+            list.push({ id: docSnap.id, ...docSnap.data() });
+          }
+        });
+        setSuggestedUsers(list);
+      } catch (e) {
+        console.log('Erro ao carregar sugestões:', e);
+      } finally {
+        setLoadingSuggestions(false);
+      }
+    };
+
+    loadInitialCommunity();
+  }, [currentUserId]);
+
   const handleSearch = (text) => {
     setSearchQuery(text);
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
-    const cleanText = text.trim().toLowerCase(); // Normaliza o texto para minúsculo
+    const cleanText = text.replace(/^@/, '').trim().toLowerCase();
 
     if (cleanText.length < 2) {
       setResults([]);
@@ -40,114 +77,156 @@ export default function SearchScreen({ navigation }) {
     setLoading(true);
     debounceRef.current = setTimeout(() => {
       runSearch(cleanText);
-    }, 400);
+    }, 350);
   };
 
   const runSearch = async (cleanText) => {
     try {
-      console.log(`🔎 Buscando usuários que começam com: @${cleanText}`);
-      
       const usersRef = collection(db, 'users');
-      
-      // Cria a Query simulando um "STARTS_WITH" do SQL no Firestore NoSQL
       const q = query(
         usersRef,
         where('username', '>=', cleanText),
         where('username', '<=', cleanText + '\uf8ff'),
         orderBy('username'),
-        limit(10) // Traz até 10 resultados para otimizar desempenho
+        limit(15)
       );
 
       const querySnapshot = await getDocs(q);
       const userList = [];
-      
-      querySnapshot.forEach((doc) => {
-        // Ignora o próprio usuário logado nos resultados da busca
-        if (doc.id !== (currentUser?.uid || currentUser?.id)) {
-          userList.push({ id: doc.id, ...doc.data() });
+
+      querySnapshot.forEach((docSnap) => {
+        if (docSnap.id !== currentUserId) {
+          userList.push({ id: docSnap.id, ...docSnap.data() });
         }
       });
 
-      console.log("📊 RESULTADO DA BUSCA NO FIRESTORE:", userList);
       setResults(userList);
-
     } catch (e) {
-      console.log("❌ Erro na busca via Firestore:", e);
-      Alert.alert("Erro de Busca", "Não foi possível completar a consulta na nuvem.");
+      console.log('Erro na busca via Firestore:', e);
+      Alert.alert('Erro de Busca', 'Não foi possível completar a consulta.');
     } finally {
       setLoading(false);
     }
   };
 
-  const renderUserItem = ({ item }) => (
-    <TouchableOpacity 
-      style={styles.userCard}
-      onPress={() => navigation.navigate('Profile', { profileUser: item, currentUser })}
-    >
-      <View style={styles.avatarBorder}>
-        <Image 
-          source={{ uri: item.avatar_url || 'https://via.placeholder.com/150' }} 
-          style={styles.avatarImg} 
-        />
-      </View>
-      <View style={styles.userInfo}>
-        <Text style={styles.username}>@{item.username}</Text>
-        <Text style={styles.nome}>{item.nome}</Text>
-      </View>
-      <MaterialCommunityIcons name="chevron-right" size={24} color="#ffffff40" />
-    </TouchableOpacity>
-  );
+  const handleQuickFollow = async (targetId) => {
+    if (!currentUserId) return;
+    const wasFollowing = !!followingMap[targetId];
+    setFollowingMap((prev) => ({ ...prev, [targetId]: !wasFollowing }));
+    const ok = await toggleFollow(currentUserId, targetId);
+    if (!ok) {
+      setFollowingMap((prev) => ({ ...prev, [targetId]: wasFollowing }));
+    }
+  };
+
+  const isSearching = searchQuery.replace(/^@/, '').trim().length >= 2;
+  const displayedUsers = isSearching ? results : suggestedUsers;
+
+  const renderUserItem = ({ item }) => {
+    const isFollowing = !!followingMap[item.id];
+
+    return (
+      <TouchableOpacity
+        style={styles.userCard}
+        onPress={() => navigation.navigate('Profile', { profileUser: item, currentUser })}
+        activeOpacity={0.85}
+      >
+        <View style={styles.avatarBorder}>
+          {item.avatar_url ? (
+            <Image source={{ uri: item.avatar_url }} style={styles.avatarImg} />
+          ) : (
+            <View style={styles.avatarFallback}>
+              <MaterialCommunityIcons name="account" size={24} color="#ba7ef4" />
+            </View>
+          )}
+        </View>
+        <View style={styles.userInfo}>
+          <Text style={styles.username} numberOfLines={1}>@{item.username}</Text>
+          <Text style={styles.nome} numberOfLines={1}>{item.nome || 'Amante de moda'}</Text>
+        </View>
+
+        <TouchableOpacity
+          style={[styles.followBtn, isFollowing && styles.followingBtn]}
+          onPress={() => handleQuickFollow(item.id)}
+        >
+          <Text style={[styles.followBtnText, isFollowing && styles.followingBtnText]}>
+            {isFollowing ? 'Seguindo' : 'Seguir'}
+          </Text>
+        </TouchableOpacity>
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.responsiveContainer}>
         <StatusBar barStyle="light-content" />
-        
+
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={28} color="#e5e2e1" />
-          </TouchableOpacity>
-          
-          <View style={styles.searchBox}>
-            <MaterialCommunityIcons name="magnify" size={22} color="#978d9d" style={styles.searchIcon} />
-            <TextInput 
+          <Text style={styles.pageTitle}>EXPLORAR</Text>
+          <Pressable style={styles.searchBox} onPress={() => inputRef.current?.focus()}>
+            <MaterialCommunityIcons name="magnify" size={22} color="#ba7ef4" style={styles.searchIcon} />
+            <TextInput
+              ref={inputRef}
               style={styles.searchInput}
-              placeholder="Buscar usuários..."
+              placeholder="Buscar @username..."
               placeholderTextColor="#978d9d"
               value={searchQuery}
               onChangeText={handleSearch}
-              autoFocus={true}
               autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
             />
             {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => handleSearch('')}>
+              <TouchableOpacity onPress={() => handleSearch('')} style={{ padding: 4 }}>
                 <MaterialCommunityIcons name="close-circle" size={20} color="#978d9d" />
               </TouchableOpacity>
             )}
-          </View>
+          </Pressable>
         </View>
 
-        {loading ? (
-          <ActivityIndicator size="large" color="#ba7ef4" style={{ marginTop: 40 }} />
+        {loading || (!isSearching && loadingSuggestions) ? (
+          <ActivityIndicator size="large" color="#ba7ef4" style={{ marginTop: 48 }} />
         ) : (
           <FlatList
-            data={results}
-            keyExtractor={(item) => item.id} // ID alfanumérico do Firestore
+            ref={listRef}
+            data={displayedUsers}
+            keyExtractor={(item) => item.id}
             renderItem={renderUserItem}
             keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.listContent}
+            ListHeaderComponent={
+              displayedUsers.length > 0 ? (
+                <Text style={styles.sectionLabel}>
+                  {isSearching ? 'RESULTADOS DA BUSCA' : 'SUGESTÕES DA COMUNIDADE'}
+                </Text>
+              ) : null
+            }
             ListEmptyComponent={
-              searchQuery.length > 1 ? (
-                <Text style={styles.emptyText}>Nenhum usuário encontrado.</Text>
+              isSearching ? (
+                <View style={styles.placeholderState}>
+                  <MaterialCommunityIcons name="account-off-outline" size={52} color="#443a52" />
+                  <Text style={styles.emptyText}>Nenhum perfil encontrado para "{searchQuery}".</Text>
+                </View>
               ) : (
                 <View style={styles.placeholderState}>
-                  <MaterialCommunityIcons name="account-search-outline" size={60} color="#ffffff10" />
-                  <Text style={styles.placeholderText}>Encontre novos estilos</Text>
+                  <MaterialCommunityIcons name="account-search-outline" size={56} color="#443a52" />
+                  <Text style={styles.placeholderText}>Digite um @username para encontrar novos estilos.</Text>
                 </View>
               )
             }
           />
         )}
+
+        {/* BARRA DE NAVEGAÇÃO PADRONIZADA (TAMANHO VITRINE) */}
+        <BottomNav
+          activeTab="Search"
+          onReselect={() => {
+            listRef.current?.scrollToOffset({ offset: 0, animated: true });
+            inputRef.current?.focus();
+          }}
+        />
       </SafeAreaView>
     </View>
   );
@@ -163,47 +242,98 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
   },
-  header: { 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    paddingHorizontal: 15, 
-    paddingTop: Platform.OS === 'web' ? 14 : (Platform.OS === 'ios' ? 10 : 30), 
-    paddingBottom: 15,
+  header: {
+    paddingHorizontal: 18,
+    paddingTop: Platform.OS === 'web' ? 16 : (Platform.OS === 'ios' ? 12 : 34),
+    paddingBottom: 14,
     borderBottomWidth: 1,
     borderColor: 'rgba(255,255,255,0.05)',
-    maxHeight: Platform.OS === 'ios' ? 70 : 90
+    backgroundColor: '#131313',
   },
-  backBtn: { marginRight: 15, padding: 4 },
+  pageTitle: {
+    color: '#e5e2e1',
+    fontSize: 18,
+    fontWeight: 'bold',
+    fontStyle: 'italic',
+    letterSpacing: 3,
+    textAlign: 'center',
+    marginBottom: 12,
+  },
   searchBox: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#160d22',
-    height: 46,
-    borderRadius: 23,
-    paddingHorizontal: 15,
+    height: 48,
+    borderRadius: 24,
+    paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.16)'
+    borderColor: 'rgba(221, 183, 255, 0.16)',
+    cursor: 'text',
   },
   searchIcon: { marginRight: 10 },
-  searchInput: { flex: 1, height: '100%', paddingVertical: 0, color: '#e5e2e1', fontSize: 16, outlineStyle: 'none', backgroundColor: 'transparent' },
-  listContent: { paddingHorizontal: 20, paddingTop: 20 },
+  searchInput: {
+    flex: 1,
+    height: '100%',
+    paddingVertical: 0,
+    color: '#e5e2e1',
+    fontSize: 16,
+    outlineStyle: 'none',
+    backgroundColor: 'transparent',
+  },
+  sectionLabel: {
+    color: '#978d9d',
+    fontSize: 11,
+    letterSpacing: 2,
+    fontWeight: '700',
+    marginBottom: 14,
+  },
+  listContent: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 115 },
   userCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 20,
-    backgroundColor: 'rgba(255,255,255,0.02)',
+    marginBottom: 12,
+    backgroundColor: '#160d22',
     padding: 12,
-    borderRadius: 15,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)'
+    borderColor: 'rgba(221, 183, 255, 0.08)',
+    cursor: 'pointer',
   },
-  avatarBorder: { width: 50, height: 50, borderRadius: 25, borderWidth: 2, borderColor: '#ba7ef4', padding: 2, marginRight: 15 },
-  avatarImg: { width: '100%', height: '100%', borderRadius: 25 },
-  userInfo: { flex: 1 },
-  username: { color: '#e5e2e1', fontSize: 16, fontWeight: 'bold' },
+  avatarBorder: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: '#ba7ef4',
+    overflow: 'hidden',
+    marginRight: 14,
+    backgroundColor: '#131313',
+  },
+  avatarImg: { width: '100%', height: '100%' },
+  avatarFallback: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
+  userInfo: { flex: 1, paddingRight: 10 },
+  username: { color: '#e5e2e1', fontSize: 15, fontWeight: 'bold' },
   nome: { color: '#978d9d', fontSize: 13, marginTop: 2 },
-  emptyText: { color: '#978d9d', textAlign: 'center', marginTop: 40, fontSize: 15 },
-  placeholderState: { alignItems: 'center', marginTop: 80 },
-  placeholderText: { color: '#978d9d', marginTop: 15, fontSize: 15 }
+  followBtn: {
+    backgroundColor: '#ba7ef4',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 16,
+  },
+  followingBtn: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: 'rgba(221, 183, 255, 0.35)',
+  },
+  followBtnText: {
+    color: '#160d22',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  followingBtnText: {
+    color: '#ddb7ff',
+  },
+  emptyText: { color: '#978d9d', textAlign: 'center', marginTop: 14, fontSize: 14 },
+  placeholderState: { alignItems: 'center', marginTop: 64, paddingHorizontal: 30 },
+  placeholderText: { color: '#978d9d', marginTop: 14, fontSize: 14, textAlign: 'center', lineHeight: 20 },
 });

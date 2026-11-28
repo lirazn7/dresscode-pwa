@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, ActivityIndicator, Platform } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import SearchScreen from './src/screens/SearchScreen';
 
@@ -53,27 +53,33 @@ function AuthStack() {
   );
 }
 
-function AppStack() {
+function AppStack({ currentRouteName }) {
   return (
     <>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         <Stack.Screen name="Vitrine" component={VitrineScreen} />
-        <Stack.Screen name="Profile" component={ProfileScreen} />
+        <Stack.Screen name="Search" component={SearchScreen} />
         <Stack.Screen name="Closet" component={ClosetScreen} />
+        <Stack.Screen name="Profile" component={ProfileScreen} />
         <Stack.Screen name="ClosetMain" component={ClosetMainScreen} />
         <Stack.Screen name="ClosetCategory" component={ClosetCategoryScreen} />
-        <Stack.Screen name="CreatePost" component={CreatePostScreen} />
+        <Stack.Screen
+          name="CreatePost"
+          component={CreatePostScreen}
+          options={{ animation: 'slide_from_bottom' }}
+        />
         <Stack.Screen name="Admin" component={AdminScreen} />
         <Stack.Screen name="SetUsername" component={SetUsernameScreen} />
-        <Stack.Screen name="Search" component={SearchScreen} />
       </Stack.Navigator>
-      <StylistChat />
+      <StylistChat currentRouteName={currentRouteName} />
     </>
   );
 }
 
 function Routes() {
   const { user, loadingContext } = useAuth();
+  const navigationRef = useNavigationContainerRef();
+  const [currentRouteName, setCurrentRouteName] = useState('Vitrine');
 
   if (loadingContext) {
     return (
@@ -84,8 +90,13 @@ function Routes() {
   }
 
   return (
-    <NavigationContainer linking={linking}>
-      {user ? <AppStack /> : <AuthStack />}
+    <NavigationContainer
+      ref={navigationRef}
+      linking={linking}
+      onReady={() => setCurrentRouteName(navigationRef.getCurrentRoute()?.name || 'Vitrine')}
+      onStateChange={() => setCurrentRouteName(navigationRef.getCurrentRoute()?.name || 'Vitrine')}
+    >
+      {user ? <AppStack currentRouteName={currentRouteName} /> : <AuthStack />}
     </NavigationContainer>
   );
 }

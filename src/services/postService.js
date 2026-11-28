@@ -156,3 +156,13 @@ export const addComment = async (currentUserId, postId, text) => {
     return false;
   }
 };
+
+export const deletePost = async (postId) => {
+  try {
+    await deleteDoc(doc(db, 'posts', postId));
+    return true;
+  } catch (error) {
+    console.log("Erro no serviço deletePost:", error);
+    return false;
+  }
+};

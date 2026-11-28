@@ -6,6 +6,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
+import BottomNav from '../components/BottomNav';
 
 // ── INFRAESTRUTURA DO GOOGLE CLOUD ─────────────────────────────────────────
 import { db } from '../database/firebase';
@@ -134,6 +135,7 @@ export default function ClosetMainScreen({ navigation }) {
         )}
 
       </ScrollView>
+        <BottomNav activeTab="Closet" />
       </View>
     </View>
   );

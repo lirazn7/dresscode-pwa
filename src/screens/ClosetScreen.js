@@ -1,27 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  View, Text, StyleSheet, FlatList, Image, Dimensions, 
+  View, Text, StyleSheet, FlatList, Image, useWindowDimensions, 
   TouchableOpacity, ActivityIndicator, Modal, TextInput, Alert, 
   Platform, StatusBar, SafeAreaView, KeyboardAvoidingView, ScrollView
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import { encodeUriToBase64DataUrl } from '../utils/imageHelper';
+import BottomNav from '../components/BottomNav';
 
 // ── INFRAESTRUTURA DO GOOGLE CLOUD ─────────────────────────────────────────
 import { db } from '../database/firebase';
 import { 
-  collection, addDoc, getDocs, query, where, orderBy 
+  collection, addDoc, getDocs, query, where 
 } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
-
-const APP_WIDTH = Math.min(Dimensions.get('window').width, 480);
-const COLUMN_WIDTH = (APP_WIDTH - 55) / 2;
 
 export default function ClosetScreen({ navigation }) {
   const { user } = useAuth();
   const secureUserId = user?.uid || user?.id;
+  const { width: windowWidth } = useWindowDimensions();
+  const appWidth = Math.min(windowWidth, 480);
+  const columnWidth = (appWidth - 55) / 2;
   
   // NAVEGAÇÃO INTERNA: 'home' | 'catalog' | 'pieces_home' | 'piece_detail'
   const [viewMode, setViewMode] = useState('home'); 
@@ -206,10 +206,14 @@ export default function ClosetScreen({ navigation }) {
         <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
         
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={handleBack}>
-            <MaterialCommunityIcons name={viewMode === 'home' ? "menu" : "arrow-left"} size={28} color="#fff" />
-          </TouchableOpacity>
-          <Text style={styles.topLogo}>DressCode</Text>
+          {viewMode === 'home' ? (
+            <View style={{ width: 28 }} />
+          ) : (
+            <TouchableOpacity onPress={handleBack} style={{ padding: 2 }}>
+              <MaterialCommunityIcons name="arrow-left" size={26} color="#ddb7ff" />
+            </TouchableOpacity>
+          )}
+          <Text style={styles.topLogo}>MEU CLOSET</Text>
           <TouchableOpacity onPress={() => {
             if (viewMode === 'home') { setModalTarget('collection'); setShowCreateModal(true); }
             else if (viewMode === 'pieces_home') { setModalTarget('piece_cat'); setShowCreateModal(true); }
@@ -235,7 +239,7 @@ export default function ClosetScreen({ navigation }) {
             </View>
             <View style={styles.gridContainer}>
               {catalogs.map((cat, index) => (
-                <TouchableOpacity key={cat.id} style={[styles.categoryCard, index % 3 === 2 && styles.wideCard]} onPress={() => openContent(cat, 'collection')}>
+                <TouchableOpacity key={cat.id} style={[styles.categoryCard, { width: columnWidth }, index % 3 === 2 && styles.wideCard]} onPress={() => openContent(cat, 'collection')}>
                   <Image source={{ uri: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?q=80&w=1000' }} style={styles.catImg} />
                   <View style={index % 3 === 2 ? styles.glassInfoWide : styles.glassInfo}>
                     <Text style={styles.catName}>{cat.emoji} {cat.nome}</Text>
@@ -243,6 +247,15 @@ export default function ClosetScreen({ navigation }) {
                   </View>
                 </TouchableOpacity>
               ))}
+              {catalogs.length === 0 && (
+                <TouchableOpacity
+                  style={styles.emptyClosetCard}
+                  onPress={() => { setModalTarget('collection'); setShowCreateModal(true); }}
+                >
+                  <MaterialCommunityIcons name="plus-circle-outline" size={28} color="#ba7ef4" />
+                  <Text style={styles.emptyClosetText}>Toque para criar sua primeira coleção de looks</Text>
+                </TouchableOpacity>
+              )}
               <TouchableOpacity style={styles.wideCard} onPress={() => setViewMode('pieces_home')}>
                 <Image source={{ uri: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=1000' }} style={styles.catImg} />
                 <View style={styles.glassInfoWide}>
@@ -265,7 +278,7 @@ export default function ClosetScreen({ navigation }) {
             </View>
             <View style={styles.gridContainer}>
               {pieceCategories.map((cat, index) => (
-                <TouchableOpacity key={cat.id} style={[styles.categoryCard, index % 3 === 2 && styles.wideCard]} onPress={() => openContent(cat, 'piece_cat')}>
+                <TouchableOpacity key={cat.id} style={[styles.categoryCard, { width: columnWidth }, index % 3 === 2 && styles.wideCard]} onPress={() => openContent(cat, 'piece_cat')}>
                   <Image source={{ uri: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?q=80&w=1000' }} style={styles.catImg} />
                   <View style={index % 3 === 2 ? styles.glassInfoWide : styles.glassInfo}>
                     <Text style={styles.catName}>{cat.emoji} {cat.nome}</Text>
@@ -273,6 +286,15 @@ export default function ClosetScreen({ navigation }) {
                   </View>
                 </TouchableOpacity>
               ))}
+              {pieceCategories.length === 0 && (
+                <TouchableOpacity
+                  style={styles.emptyClosetCard}
+                  onPress={() => { setModalTarget('piece_cat'); setShowCreateModal(true); }}
+                >
+                  <MaterialCommunityIcons name="plus-circle-outline" size={28} color="#ba7ef4" />
+                  <Text style={styles.emptyClosetText}>Crie categorias (Ex: Camisetas, Tênis, Casacos)</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </ScrollView>
         )}
@@ -290,29 +312,30 @@ export default function ClosetScreen({ navigation }) {
                 <Text style={styles.detailSub}>{itemsList.length} ITENS SALVOS</Text>
               </View>
             }
+            ListEmptyComponent={
+              <TouchableOpacity style={[styles.emptyClosetCard, { marginHorizontal: 20 }]} onPress={handlePickImage}>
+                <MaterialCommunityIcons name="camera-plus-outline" size={32} color="#ba7ef4" />
+                <Text style={styles.emptyClosetText}>Nenhuma peça ainda. Toque para adicionar uma foto!</Text>
+              </TouchableOpacity>
+            }
             renderItem={({ item, index }) => (
-              <View style={[styles.itemCard, { marginTop: index % 2 !== 0 ? 30 : 0 }]}>
+              <View style={[styles.itemCard, { width: columnWidth, marginTop: index % 2 !== 0 ? 24 : 0 }]}>
                 <Image source={{ uri: item.imageuri }} style={styles.itemImg} />
-                {item.legenda && (
+                {item.legenda ? (
                   <View style={styles.itemFooter}>
                     <Text style={styles.itemLegenda}>{item.legenda}</Text>
                   </View>
-                )}
+                ) : null}
               </View>
             )}
           />
         )}
 
-        {/* BOTTOM NAV */}
-        <View style={styles.bottomNavContainer}>
-          <View style={styles.bottomNav}>
-            <TouchableOpacity onPress={() => navigation.navigate('Vitrine')}><MaterialCommunityIcons name="view-grid-outline" size={26} color="#ffffff60" /></TouchableOpacity>
-            <TouchableOpacity onPress={() => navigation.navigate('Search')}><MaterialCommunityIcons name="magnify" size={26} color="#ffffff60" /></TouchableOpacity>
-            <TouchableOpacity style={styles.centerAddBtn} onPress={() => navigation.navigate('CreatePost')}><LinearGradient colors={['#ba7ef4', '#4b0082']} style={styles.addBtnGradient}><MaterialCommunityIcons name="plus" size={32} color="#fff" /></LinearGradient></TouchableOpacity>
-            <TouchableOpacity><MaterialCommunityIcons name="hanger" size={26} color="#ddb7ff" /></TouchableOpacity>
-            <TouchableOpacity onPress={() => navigation.navigate('Profile', { profileUser: user, currentUser: user })}><MaterialCommunityIcons name="account-outline" size={26} color="#ffffff60" /></TouchableOpacity>
-          </View>
-        </View>
+        {/* BARRA DE NAVEGAÇÃO PADRONIZADA (TAMANHO VITRINE) */}
+        <BottomNav
+          activeTab="Closet"
+          onReselect={() => setViewMode('home')}
+        />
 
         {/* MODAL CRIAR */}
         <Modal visible={showCreateModal} animationType="fade" transparent>
@@ -359,7 +382,26 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 18 : 50, paddingBottom: 20, width: '100%' },
-  topLogo: { color: '#e5e2e1', fontSize: 18, fontStyle: 'italic', fontWeight: 'bold' },
+  topLogo: { color: '#e5e2e1', fontSize: 18, fontStyle: 'italic', fontWeight: 'bold', letterSpacing: 3 },
+  emptyClosetCard: {
+    width: '100%',
+    backgroundColor: '#160d22',
+    borderRadius: 18,
+    padding: 24,
+    marginBottom: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(186, 126, 244, 0.2)',
+    gap: 8,
+    cursor: 'pointer',
+  },
+  emptyClosetText: {
+    color: '#978d9d',
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 19,
+  },
   scrollContent: { paddingBottom: 150 },
   heroSection: { padding: 30, paddingTop: 10 },
   heroTitle: { color: '#ba7ef4', fontSize: 42, fontWeight: 'bold' },
@@ -368,25 +410,21 @@ const styles = StyleSheet.create({
   dividerLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
   dividerText: { color: '#978d9d', fontSize: 10, letterSpacing: 3, marginHorizontal: 15 },
   gridContainer: { paddingHorizontal: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  categoryCard: { width: COLUMN_WIDTH, height: 220, borderRadius: 20, overflow: 'hidden', marginBottom: 15, backgroundColor: '#160d22' },
+  categoryCard: { height: 220, borderRadius: 20, overflow: 'hidden', marginBottom: 15, backgroundColor: '#160d22' },
   wideCard: { width: '100%', height: 120, borderRadius: 20, overflow: 'hidden', marginBottom: 15, backgroundColor: '#160d22', justifyContent: 'flex-end' },
   catImg: { ...StyleSheet.absoluteFillObject, opacity: 0.4 },
   glassInfo: { position: 'absolute', bottom: 10, left: 10, right: 10, backgroundColor: 'rgba(28, 27, 27, 0.9)', borderRadius: 15, padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   glassInfoWide: { width: '100%', backgroundColor: 'rgba(28, 27, 27, 0.7)', padding: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   catName: { color: '#e5e2e1', fontWeight: 'bold', fontSize: 16 },
-  listContent: { paddingBottom: 150, paddingTop: 20 },
+  listContent: { paddingBottom: 120, paddingTop: 12 },
   columnStyle: { paddingHorizontal: 20, justifyContent: 'space-between' },
-  detailHeader: { padding: 30 },
-  detailTitle: { color: '#ba7ef4', fontSize: 32, fontWeight: 'bold' },
+  detailHeader: { padding: 24 },
+  detailTitle: { color: '#ba7ef4', fontSize: 30, fontWeight: 'bold' },
   detailSub: { color: '#978d9d', fontSize: 12, letterSpacing: 2 },
-  itemCard: { width: COLUMN_WIDTH, borderRadius: 15, overflow: 'hidden', backgroundColor: '#160d22', borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
+  itemCard: { borderRadius: 15, overflow: 'hidden', backgroundColor: '#160d22', borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
   itemImg: { width: '100%', height: 220, resizeMode: 'cover' },
   itemFooter: { padding: 10, backgroundColor: 'rgba(20,20,20,0.8)' },
   itemLegenda: { color: '#e5e2e1', fontSize: 12, fontWeight: 'bold' },
-  bottomNavContainer: { position: 'absolute', bottom: 25, width: '100%', alignItems: 'center' },
-  bottomNav: { flexDirection: 'row', width: '92%', height: 70, backgroundColor: 'rgba(22, 13, 34, 0.95)', borderRadius: 35, alignItems: 'center', justifyContent: 'space-around', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  centerAddBtn: { marginTop: -35 },
-  addBtnGradient: { width: 60, height: 60, borderRadius: 30, justifyContent: 'center', alignItems: 'center', borderWidth: 3, borderColor: '#131313' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center', padding: 25 },
   modalContent: { width: '100%', maxWidth: 420, backgroundColor: '#160d22', borderRadius: 20, padding: 25, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   modalTitle: { color: '#e5e2e1', fontSize: 20, fontWeight: 'bold', marginBottom: 20 },

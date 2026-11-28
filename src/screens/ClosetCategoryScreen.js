@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, FlatList, Image, Dimensions, TouchableOpacity, StatusBar, ActivityIndicator, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import BottomNav from '../components/BottomNav';
 
 // ── INFRAESTRUTURA DO GOOGLE CLOUD ─────────────────────────────────────────
 import { db } from '../database/firebase';
@@ -110,6 +111,7 @@ export default function ClosetCategoryScreen({ route, navigation }) {
           )}
         />
       )}
+        <BottomNav activeTab="Closet" />
       </View>
     </View>
   );

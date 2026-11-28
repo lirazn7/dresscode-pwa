@@ -1,25 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   StyleSheet, Text, View, TouchableOpacity,
-  FlatList, StatusBar, Image, Dimensions, Modal, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform,
-  Pressable
+  FlatList, StatusBar, Image, Modal, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform,
+  Pressable, RefreshControl, Share, Alert
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsFocused } from '@react-navigation/native';
 
 // Importação dos serviços integrados ao Firebase
 import { getPosts, toggleLike, toggleFollow, getComments, addComment } from '../services/postService';
-
-const { width: windowWidth, height: windowHeight } = Dimensions.get('window');
+import BottomNav from '../components/BottomNav';
 
 export default function VitrineScreen({ navigation }) {
   const isFocused = useIsFocused();
   const { user, signOut, refreshUser } = useAuth();
+  const listRef = useRef(null);
 
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [lastDoc, setLastDoc] = useState(null);
   const [hasMore, setHasMore] = useState(true);
@@ -30,10 +30,11 @@ export default function VitrineScreen({ navigation }) {
   const [fullImage, setFullImage] = useState(null);
 
   // Busca a primeira página do feed (RNF01)
-  const fetchPosts = async () => {
+  const fetchPosts = async (isPullRefresh = false) => {
     try {
       const secureUserId = user?.uid || user?.id;
-      if (!secureUserId) { setLoading(false); return; }
+      if (!secureUserId) { setLoading(false); setRefreshing(false); return; }
+      if (isPullRefresh) setRefreshing(true);
 
       const tempoInicio = Date.now();
 
@@ -52,6 +53,7 @@ export default function VitrineScreen({ navigation }) {
       setPosts([]);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -126,6 +128,32 @@ export default function VitrineScreen({ navigation }) {
     }
   };
 
+  const handleSharePost = async (item) => {
+    const shareUrl = Platform.OS === 'web' && typeof window !== 'undefined'
+      ? window.location.origin
+      : 'https://dresscode-pwa.onrender.com';
+    const text = item.legenda
+      ? `Confira o look de @${item.username} no DressCode: "${item.legenda}"`
+      : `Confira o look de @${item.username} no DressCode!`;
+
+    try {
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined') {
+        if (navigator.share) {
+          await navigator.share({ title: 'DressCode', text, url: shareUrl });
+          return;
+        }
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(`${text} — ${shareUrl}`);
+          Alert.alert('Link copiado!', 'O link do look foi copiado para a área de transferência.');
+          return;
+        }
+      }
+      await Share.share({ message: `${text} ${shareUrl}` });
+    } catch (_) {
+      // Cancelado pelo usuário
+    }
+  };
+
   // ── CARTÃO "VITRINE": visual de vitrine/lookbook de boutique,
   // ao invés do formato de story fullscreen comum em redes sociais.
   const renderPost = ({ item }) => {
@@ -158,7 +186,9 @@ export default function VitrineScreen({ navigation }) {
               accessibilityRole="button"
               accessibilityLabel={item.isFollowing ? `Deixar de seguir ${item.username}` : `Seguir ${item.username}`}
             >
-              <Text style={styles.followText}>{item.isFollowing ? 'Seguindo' : 'Seguir'}</Text>
+              <Text style={[styles.followText, item.isFollowing && styles.followingText]}>
+                {item.isFollowing ? 'Seguindo' : 'Seguir'}
+              </Text>
             </TouchableOpacity>
           )}
         </View>
@@ -191,7 +221,7 @@ export default function VitrineScreen({ navigation }) {
               <MaterialCommunityIcons name="chat-outline" size={22} color="#e5e2e1" />
               <Text style={styles.interactionCount}>{item.comments_count || 0}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.interactionBtn, styles.clickable]}>
+            <TouchableOpacity style={[styles.interactionBtn, styles.clickable]} onPress={() => handleSharePost(item)}>
               <MaterialCommunityIcons name="share-outline" size={22} color="#e5e2e1" />
             </TouchableOpacity>
           </View>
@@ -235,6 +265,7 @@ export default function VitrineScreen({ navigation }) {
 
         {/* FEED DE POSTS — lista vertical de cartões, não paginação em tela cheia */}
         <FlatList
+          ref={listRef}
           data={posts}
           keyExtractor={(item) => item.id}
           renderItem={renderPost}
@@ -243,10 +274,17 @@ export default function VitrineScreen({ navigation }) {
           contentContainerStyle={styles.listContent}
           onEndReached={fetchMorePosts}
           onEndReachedThreshold={0.5}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => fetchPosts(true)}
+              tintColor="#ba7ef4"
+            />
+          }
           ListEmptyComponent={
             <View style={styles.emptyFeed}>
               <MaterialCommunityIcons name="hanger" size={44} color="#443a52" />
-              <Text style={styles.emptyFeedText}>Nenhum look na sua vitrine ainda.{'\n'}Siga pessoas ou publique o primeiro!</Text>
+              <Text style={styles.emptyFeedText}>Nenhum look na sua vitrine ainda.{'\n'}Explore perfis ou publique o primeiro!</Text>
             </View>
           }
           ListFooterComponent={loadingMore ? (
@@ -254,34 +292,11 @@ export default function VitrineScreen({ navigation }) {
           ) : null}
         />
 
-        {/* NAVEGAÇÃO INFERIOR (TAB BAR) */}
-        <View style={styles.bottomNavContainer}>
-          <View style={styles.bottomNav}>
-            <TouchableOpacity style={[styles.navButtonActive, styles.clickable]}>
-              <MaterialCommunityIcons name="view-grid-outline" size={26} color="#ddb7ff" />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => navigation.navigate('Search')} style={styles.clickable}>
-              <MaterialCommunityIcons name="magnify" size={26} color="#978d9d" />
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.centerAddBtn, styles.clickable]} onPress={() => navigation.navigate('CreatePost', { user })}>
-              <LinearGradient colors={['#ba7ef4', '#4b0082']} style={styles.addBtnGradient}>
-                <MaterialCommunityIcons name="plus" size={32} color="#fff" />
-              </LinearGradient>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => navigation.navigate('Closet')} style={styles.clickable}>
-              <MaterialCommunityIcons name="hanger" size={26} color="#978d9d" />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => navigation.navigate('Profile', { profileUser: user, currentUser: user })} style={styles.clickable}>
-              {user?.avatar_url ? (
-                <View style={styles.navAvatarRing}>
-                  <Image source={{ uri: user.avatar_url }} style={styles.navAvatarImg} />
-                </View>
-              ) : (
-                <MaterialCommunityIcons name="account-outline" size={26} color="#978d9d" />
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
+        {/* NAVEGAÇÃO INFERIOR PADRONIZADA */}
+        <BottomNav
+          activeTab="Vitrine"
+          onReselect={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
+        />
 
       </View>
 
@@ -306,9 +321,25 @@ export default function VitrineScreen({ navigation }) {
               data={commentList}
               keyExtractor={(item) => item.id}
               keyboardShouldPersistTaps="handled"
+              ListEmptyComponent={
+                <Text style={{ color: '#978d9d', textAlign: 'center', marginTop: 32, fontSize: 14 }}>
+                  Nenhum comentário ainda. Seja o primeiro a elogiar este look!
+                </Text>
+              }
               renderItem={({ item }) => (
                 <View style={styles.commentBox}>
-                  <Text style={styles.commentUser}>@{item.username}</Text>
+                  <TouchableOpacity
+                    onPress={() => {
+                      if (!item.userid) return;
+                      setShowComments(false);
+                      navigation.navigate('Profile', {
+                        profileUser: { id: item.userid, username: item.username },
+                        currentUser: user,
+                      });
+                    }}
+                  >
+                    <Text style={styles.commentUser}>@{item.username}</Text>
+                  </TouchableOpacity>
                   <Text style={styles.commentText}>{item.texto}</Text>
                 </View>
               )}
@@ -419,9 +450,12 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(221, 183, 255, 0.3)',
   },
   followText: {
-    color: '#131313',
+    color: '#160d22',
     fontSize: 12,
     fontWeight: 'bold',
+  },
+  followingText: {
+    color: '#ddb7ff',
   },
   lookImage: {
     width: '92%',
@@ -581,10 +615,12 @@ const styles = StyleSheet.create({
   commentContent: {
     width: '100%',
     maxWidth: 480,
-    height: '60%',
-    backgroundColor: '#1c1b1b',
+    height: '68%',
+    backgroundColor: '#160d22',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
+    borderWidth: 1,
+    borderColor: 'rgba(221, 183, 255, 0.14)',
     padding: 20,
   },
   commentHeader: {
@@ -599,10 +635,12 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   commentBox: {
-    marginBottom: 15,
-    backgroundColor: '#201f1f',
-    padding: 16,
-    borderRadius: 12,
+    marginBottom: 12,
+    backgroundColor: '#131313',
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.05)',
   },
   commentUser: {
     color: '#ddb7ff',

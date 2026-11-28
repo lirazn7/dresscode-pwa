@@ -70,7 +70,7 @@ function TypingGreeting({ text }) {
   );
 }
 
-export default function StylistChat() {
+export default function StylistChat({ currentRouteName }) {
   const { user } = useAuth();
   const secureUserId = user?.uid || user?.id;
 
@@ -143,7 +143,7 @@ export default function StylistChat() {
     }
   };
 
-  if (!user) return null;
+  if (!user || currentRouteName === 'CreatePost' || currentRouteName === 'SetUsername') return null;
 
   return (
     <>
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: 18,
-    bottom: 102,
+    bottom: 98,
     borderRadius: 999,
     elevation: 10,
     shadowColor: '#ba7ef4',
