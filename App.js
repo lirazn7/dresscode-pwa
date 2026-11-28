@@ -123,6 +123,10 @@ export default function App() {
         box-shadow: none !important;
         -webkit-tap-highlight-color: transparent;
       }
+      input, textarea {
+        min-width: 0 !important;
+        max-width: 100% !important;
+      }
       input:focus, textarea:focus, input:focus-visible, textarea:focus-visible {
         outline: none !important;
         outline-width: 0 !important;

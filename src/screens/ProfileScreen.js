@@ -16,6 +16,7 @@ import { toggleFollow, deletePost } from '../services/postService';
 import { sanitizeUsernameInput, saveUserProfileChanges } from '../services/userService';
 import { useAuth } from '../contexts/AuthContext';
 import BottomNav from '../components/BottomNav';
+import CommentsModal from '../components/CommentsModal';
 
 const STYLE_OPTIONS = [
   'Streetwear',
@@ -66,6 +67,7 @@ export default function ProfileScreen({ route, navigation }) {
 
   // Modal de detalhe de post na grade
   const [selectedPost, setSelectedPost] = useState(null);
+  const [commentPostId, setCommentPostId] = useState(null);
 
   // Modal de lista de Seguidores / Seguindo
   const [followListModal, setFollowListModal] = useState({ visible: false, title: '', users: [], loading: false });
@@ -744,8 +746,19 @@ export default function ProfileScreen({ route, navigation }) {
                     <View style={styles.postDetailLikes}>
                       <MaterialCommunityIcons name="heart" size={20} color="#ddb7ff" />
                       <Text style={styles.postDetailLikesText}>{selectedPost.likes_count || 0} curtidas</Text>
-                      <MaterialCommunityIcons name="chat-outline" size={19} color="#978d9d" style={{ marginLeft: 12 }} />
-                      <Text style={styles.postDetailLikesText}>{selectedPost.comments_count || 0}</Text>
+                      <TouchableOpacity
+                        style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 14, paddingVertical: 2 }}
+                        onPress={() => {
+                          const targetId = selectedPost.id;
+                          setSelectedPost(null);
+                          setCommentPostId(targetId);
+                        }}
+                      >
+                        <MaterialCommunityIcons name="chat-outline" size={19} color="#ddb7ff" />
+                        <Text style={[styles.postDetailLikesText, { color: '#ddb7ff', marginLeft: 5 }]}>
+                          {selectedPost.comments_count || 0} comentários
+                        </Text>
+                      </TouchableOpacity>
                     </View>
                     {selectedPost.legenda ? (
                       <Text style={styles.postDetailCaption}>{selectedPost.legenda}</Text>
@@ -762,6 +775,25 @@ export default function ProfileScreen({ route, navigation }) {
             )}
           </View>
         </Modal>
+
+        {/* MODAL DE COMENTÁRIOS A PARTIR DO PERFIL */}
+        <CommentsModal
+          visible={!!commentPostId}
+          postId={commentPostId}
+          currentUser={currentUser}
+          onClose={() => setCommentPostId(null)}
+          onCommentCountChange={(postId, nextCount) => {
+            setUserPosts((prev) =>
+              prev.map((p) => (p.id === postId ? { ...p, comments_count: nextCount } : p))
+            );
+          }}
+          onNavigateProfile={(targetUser) =>
+            navigation.navigate('Profile', {
+              profileUser: targetUser,
+              currentUser,
+            })
+          }
+        />
 
         {/* MODAL SEGUIDORES / SEGUINDO */}
         <Modal

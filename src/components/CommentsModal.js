@@ -1,0 +1,442 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Modal,
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  TextInput,
+  Pressable,
+  TouchableOpacity,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Alert,
+} from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { getComments, addComment, deleteComment } from '../services/postService';
+
+export default function CommentsModal({
+  visible,
+  postId,
+  currentUser,
+  onClose,
+  onCommentCountChange,
+  onNavigateProfile,
+}) {
+  const [comments, setComments] = useState([]);
+  const [loadingList, setLoadingList] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [text, setText] = useState('');
+  const [keyboardInset, setKeyboardInset] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(null);
+
+  const listRef = useRef(null);
+  const inputRef = useRef(null);
+  const currentUserId = currentUser?.uid || currentUser?.id;
+
+  // Carrega comentários sempre que abrir para um post
+  useEffect(() => {
+    let active = true;
+    if (!visible || !postId) {
+      setComments([]);
+      setText('');
+      return;
+    }
+
+    setLoadingList(true);
+    getComments(postId)
+      .then((data) => {
+        if (active) setComments(data || []);
+      })
+      .finally(() => {
+        if (active) setLoadingList(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [visible, postId]);
+
+  // Adapta a folha de comentários ao teclado virtual no celular (iOS Safari / Android Chrome PWA)
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'web' || typeof window === 'undefined') {
+      setKeyboardInset(0);
+      setViewportHeight(null);
+      return;
+    }
+
+    const vv = window.visualViewport;
+    if (!vv) return;
+
+    const updateViewport = () => {
+      const fullHeight = window.innerHeight || vv.height;
+      const offsetBottom = Math.max(0, fullHeight - vv.height - vv.offsetTop);
+      setKeyboardInset(offsetBottom);
+      setViewportHeight(vv.height);
+    };
+
+    updateViewport();
+    vv.addEventListener('resize', updateViewport);
+    vv.addEventListener('scroll', updateViewport);
+
+    return () => {
+      vv.removeEventListener('resize', updateViewport);
+      vv.removeEventListener('scroll', updateViewport);
+    };
+  }, [visible]);
+
+  const handleSend = async () => {
+    const trimmed = text.trim();
+    if (!trimmed || !postId || !currentUserId || sending) return;
+
+    setSending(true);
+    try {
+      const created = await addComment(currentUserId, postId, trimmed);
+      if (created) {
+        setText('');
+        const updated = await getComments(postId);
+        setComments(updated);
+        onCommentCountChange?.(postId, updated.length);
+        setTimeout(() => {
+          listRef.current?.scrollToEnd?.({ animated: true });
+        }, 80);
+      } else {
+        Alert.alert('Erro', 'Não foi possível enviar seu comentário agora. Tente novamente.');
+      }
+    } catch (_) {
+      Alert.alert('Erro', 'Falha de conexão ao publicar comentário.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleDeleteComment = async (commentId) => {
+    if (!postId || !commentId) return;
+    const ok = await deleteComment(postId, commentId);
+    if (ok) {
+      setComments((prev) => {
+        const next = prev.filter((c) => c.id !== commentId);
+        onCommentCountChange?.(postId, next.length);
+        return next;
+      });
+    }
+  };
+
+  const canSend = text.trim().length > 0 && !sending;
+
+  // Altura máxima dinâmica para nunca ficar coberta pelo teclado do celular
+  const dynamicSheetStyle =
+    Platform.OS === 'web' && viewportHeight
+      ? {
+          maxHeight: Math.max(260, Math.floor(viewportHeight * 0.86)),
+          marginBottom: keyboardInset,
+        }
+      : null;
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <View style={styles.overlay}>
+        <Pressable style={StyleSheet.absoluteFillObject} onPress={onClose} />
+
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[styles.sheet, dynamicSheetStyle]}
+        >
+          {/* Alça superior + Cabeçalho */}
+          <View style={styles.dragHandle} />
+          <View style={styles.header}>
+            <View style={styles.headerTitleWrap}>
+              <Text style={styles.title}>Comentários</Text>
+              {comments.length > 0 && (
+                <View style={styles.countBadge}>
+                  <Text style={styles.countBadgeText}>{comments.length}</Text>
+                </View>
+              )}
+            </View>
+            <TouchableOpacity
+              onPress={onClose}
+              style={styles.closeBtn}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityLabel="Fechar comentários"
+            >
+              <MaterialCommunityIcons name="close" size={22} color="#ddb7ff" />
+            </TouchableOpacity>
+          </View>
+
+          {/* Lista rolável de comentários */}
+          {loadingList ? (
+            <View style={styles.loadingWrap}>
+              <ActivityIndicator size="small" color="#ddb7ff" />
+            </View>
+          ) : (
+            <FlatList
+              ref={listRef}
+              data={comments}
+              keyExtractor={(item) => item.id}
+              style={styles.list}
+              contentContainerStyle={styles.listContent}
+              keyboardShouldPersistTaps="always"
+              showsVerticalScrollIndicator={false}
+              ListEmptyComponent={
+                <View style={styles.emptyWrap}>
+                  <MaterialCommunityIcons name="chat-processing-outline" size={34} color="#4c3d5e" />
+                  <Text style={styles.emptyText}>
+                    Nenhum comentário ainda.{'\n'}Seja o primeiro a elogiar este look!
+                  </Text>
+                </View>
+              }
+              renderItem={({ item }) => {
+                const isMine = item.userid && item.userid === currentUserId;
+                return (
+                  <View style={styles.commentCard}>
+                    <View style={styles.commentTopRow}>
+                      <TouchableOpacity
+                        onPress={() => {
+                          if (!item.userid) return;
+                          onClose?.();
+                          onNavigateProfile?.({
+                            id: item.userid,
+                            username: item.username,
+                          });
+                        }}
+                      >
+                        <Text style={styles.commentUser}>@{item.username || 'user'}</Text>
+                      </TouchableOpacity>
+
+                      {isMine && (
+                        <TouchableOpacity
+                          onPress={() => handleDeleteComment(item.id)}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          accessibilityLabel="Excluir comentário"
+                        >
+                          <MaterialCommunityIcons name="trash-can-outline" size={16} color="#978d9d" />
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                    <Text style={styles.commentText}>{item.texto}</Text>
+                  </View>
+                );
+              }}
+            />
+          )}
+
+          {/* Barra de envio contida (100% responsiva — o botão NUNCA sai da tela) */}
+          <View style={styles.composerFooter}>
+            <View style={styles.composerPill}>
+              <TextInput
+                ref={inputRef}
+                style={styles.input}
+                placeholder="Adicione um comentário..."
+                placeholderTextColor="#8e8496"
+                value={text}
+                onChangeText={setText}
+                maxLength={350}
+                editable={!sending}
+                returnKeyType="send"
+                enterKeyHint="send"
+                onSubmitEditing={handleSend}
+              />
+
+              <Pressable
+                onPress={handleSend}
+                disabled={!canSend}
+                // No navegador mobile/desktop, evita perder o foco do input antes do disparo do clique
+                onPointerDown={(e) => {
+                  if (canSend) e.preventDefault?.();
+                }}
+                onMouseDown={(e) => {
+                  if (canSend) e.preventDefault?.();
+                }}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel="Enviar comentário"
+                style={({ pressed }) => [
+                  styles.sendBtn,
+                  !canSend && styles.sendBtnDisabled,
+                  pressed && canSend && styles.sendBtnPressed,
+                ]}
+              >
+                {sending ? (
+                  <ActivityIndicator size="small" color="#240046" />
+                ) : (
+                  <MaterialCommunityIcons name="send" size={18} color="#240046" />
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(5, 2, 10, 0.68)',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
+  sheet: {
+    width: '100%',
+    maxWidth: 480,
+    height: '72%',
+    maxHeight: '86%',
+    backgroundColor: '#160d22',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderColor: 'rgba(221, 183, 255, 0.16)',
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: Platform.OS === 'ios' ? 24 : 14,
+    overflow: 'hidden',
+  },
+  dragHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(221, 183, 255, 0.25)',
+    alignSelf: 'center',
+    marginBottom: 10,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+  },
+  headerTitleWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  title: {
+    color: '#e5e2e1',
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  countBadge: {
+    backgroundColor: 'rgba(186, 126, 244, 0.18)',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  countBadgeText: {
+    color: '#ddb7ff',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  closeBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    cursor: 'pointer',
+  },
+  loadingWrap: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  list: {
+    flex: 1,
+    minHeight: 0,
+    width: '100%',
+  },
+  listContent: {
+    paddingVertical: 14,
+    gap: 10,
+  },
+  emptyWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 44,
+    paddingHorizontal: 20,
+  },
+  emptyText: {
+    color: '#978d9d',
+    textAlign: 'center',
+    marginTop: 10,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  commentCard: {
+    backgroundColor: '#11091b',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  commentTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  commentUser: {
+    color: '#ddb7ff',
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  commentText: {
+    color: '#e5e2e1',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  composerFooter: {
+    width: '100%',
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.06)',
+  },
+  composerPill: {
+    width: '100%',
+    maxWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#10081a',
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: 'rgba(221, 183, 255, 0.24)',
+    paddingLeft: 16,
+    paddingRight: 5,
+    minHeight: 48,
+    overflow: 'hidden',
+  },
+  input: {
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
+    width: '100%',
+    color: '#e5e2e1',
+    fontSize: 16, // >= 16px evita auto-zoom forçado no iOS Safari
+    paddingVertical: 10,
+    paddingRight: 8,
+    backgroundColor: 'transparent',
+    outlineStyle: 'none',
+  },
+  sendBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    flexShrink: 0,
+    backgroundColor: '#ddb7ff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    cursor: 'pointer',
+  },
+  sendBtnDisabled: {
+    opacity: 0.38,
+  },
+  sendBtnPressed: {
+    transform: [{ scale: 0.94 }],
+  },
+});

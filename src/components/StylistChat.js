@@ -247,24 +247,34 @@ export default function StylistChat({ currentRouteName }) {
               />
 
               <View style={styles.inputRow}>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Ex: Está frio, vou jantar ao ar livre..."
-                  placeholderTextColor="#978d9d"
-                  value={input}
-                  onChangeText={setInput}
-                  maxLength={500}
-                  editable={!loading}
-                  returnKeyType="send"
-                  onSubmitEditing={() => handleSend()}
-                />
-                <TouchableOpacity
-                  style={[styles.sendBtn, (!input.trim() || loading) && styles.sendBtnDisabled]}
-                  onPress={() => handleSend()}
-                  disabled={!input.trim() || loading}
-                >
-                  <MaterialCommunityIcons name="send" size={20} color="#4a0080" />
-                </TouchableOpacity>
+                <View style={styles.inputPill}>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Ex: Está frio, vou jantar ao ar livre..."
+                    placeholderTextColor="#978d9d"
+                    value={input}
+                    onChangeText={setInput}
+                    maxLength={500}
+                    editable={!loading}
+                    returnKeyType="send"
+                    enterKeyHint="send"
+                    blurOnSubmit={false}
+                    onSubmitEditing={() => handleSend()}
+                  />
+                  <TouchableOpacity
+                    style={[styles.sendBtn, (!input.trim() || loading) && styles.sendBtnDisabled]}
+                    onPress={() => handleSend()}
+                    onPointerDown={(e) => {
+                      if (input.trim() && !loading) e.preventDefault?.();
+                    }}
+                    onMouseDown={(e) => {
+                      if (input.trim() && !loading) e.preventDefault?.();
+                    }}
+                    disabled={!input.trim() || loading}
+                  >
+                    <MaterialCommunityIcons name="send" size={18} color="#4a0080" />
+                  </TouchableOpacity>
+                </View>
               </View>
             </KeyboardAvoidingView>
           </Animated.View>
@@ -412,30 +422,44 @@ const styles = StyleSheet.create({
   loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   loadingText: { color: '#978d9d', fontSize: 13 },
   inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
+    width: '100%',
+    paddingHorizontal: 12,
+    paddingTop: 10,
     paddingBottom: Platform.OS === 'ios' ? 24 : 14,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.06)',
-    gap: 8,
+  },
+  inputPill: {
+    width: '100%',
+    maxWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#10081a',
+    borderRadius: 25,
+    borderWidth: 1,
+    borderColor: 'rgba(221, 183, 255, 0.22)',
+    paddingLeft: 16,
+    paddingRight: 5,
+    minHeight: 48,
+    overflow: 'hidden',
   },
   input: {
     flex: 1,
-    backgroundColor: '#160d22',
-    borderRadius: 22,
-    paddingHorizontal: 16,
-    height: 46,
+    flexShrink: 1,
+    minWidth: 0,
+    width: '100%',
+    paddingVertical: 10,
+    paddingRight: 8,
     color: '#e5e2e1',
     fontSize: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.16)',
+    backgroundColor: 'transparent',
     outlineStyle: 'none',
   },
   sendBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    flexShrink: 0,
     backgroundColor: '#ddb7ff',
     justifyContent: 'center',
     alignItems: 'center',

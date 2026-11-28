@@ -138,7 +138,7 @@ export const addComment = async (currentUserId, postId, text) => {
     const username = userSnap.exists() ? userSnap.data().username : 'user';
 
     const commentsRef = collection(db, 'posts', postId, 'comments');
-    await addDoc(commentsRef, {
+    const createdDoc = await addDoc(commentsRef, {
       userid: currentUserId,
       username: username,
       texto: text.trim(),
@@ -150,9 +150,29 @@ export const addComment = async (currentUserId, postId, text) => {
       comments_count: increment(1)
     });
 
-    return true;
+    return {
+      id: createdDoc.id,
+      userid: currentUserId,
+      username,
+      texto: text.trim(),
+      createdAt: new Date().toISOString(),
+    };
   } catch (error) {
     console.log("Erro no serviço addComment:", error);
+    return false;
+  }
+};
+
+export const deleteComment = async (postId, commentId) => {
+  try {
+    await deleteDoc(doc(db, 'posts', postId, 'comments', commentId));
+    const postRef = doc(db, 'posts', postId);
+    await updateDoc(postRef, {
+      comments_count: increment(-1),
+    });
+    return true;
+  } catch (error) {
+    console.log("Erro no serviço deleteComment:", error);
     return false;
   }
 };

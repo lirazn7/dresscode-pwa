@@ -9,8 +9,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { useIsFocused } from '@react-navigation/native';
 
 // Importação dos serviços integrados ao Firebase
-import { getPosts, toggleLike, toggleFollow, getComments, addComment } from '../services/postService';
+import { getPosts, toggleLike, toggleFollow } from '../services/postService';
 import BottomNav from '../components/BottomNav';
+import CommentsModal from '../components/CommentsModal';
 
 export default function VitrineScreen({ navigation }) {
   const isFocused = useIsFocused();
@@ -24,8 +25,6 @@ export default function VitrineScreen({ navigation }) {
   const [lastDoc, setLastDoc] = useState(null);
   const [hasMore, setHasMore] = useState(true);
   const [showComments, setShowComments] = useState(false);
-  const [commentList, setCommentList] = useState([]);
-  const [newComment, setNewComment] = useState('');
   const [activePostId, setActivePostId] = useState(null);
   const [fullImage, setFullImage] = useState(null);
 
@@ -108,24 +107,15 @@ export default function VitrineScreen({ navigation }) {
     if (sucesso) fetchPosts();
   };
 
-  const handleOpenComments = async (postId) => {
+  const handleOpenComments = (postId) => {
     setActivePostId(postId);
-    const formatComments = await getComments(postId);
-    setCommentList(formatComments);
     setShowComments(true);
   };
 
-  const handlePostComment = async () => {
-    const secureUserId = user?.uid || user?.id;
-    if (!newComment.trim() || !activePostId || !secureUserId) return;
-
-    const sucesso = await addComment(secureUserId, activePostId, newComment);
-    if (sucesso) {
-      setNewComment('');
-      const updatedComments = await getComments(activePostId);
-      setCommentList(updatedComments);
-      fetchPosts();
-    }
+  const handleCommentCountChange = (postId, nextCount) => {
+    setPosts((currentPosts) =>
+      currentPosts.map((p) => (p.id === postId ? { ...p, comments_count: nextCount } : p))
+    );
   };
 
   const handleSharePost = async (item) => {
@@ -311,60 +301,20 @@ export default function VitrineScreen({ navigation }) {
         </Pressable>
       </Modal>
 
-      {/* MODAL DE COMENTÁRIOS */}
-      <Modal visible={showComments} animationType="slide" transparent>
-        <View style={styles.commentOverlay}>
-          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.commentContent}>
-            <View style={styles.commentHeader}>
-              <Text style={styles.commentTitle}>Comentários</Text>
-              <TouchableOpacity onPress={() => setShowComments(false)} style={styles.clickable}>
-                <MaterialCommunityIcons name="close" size={24} color="#ddb7ff" />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={commentList}
-              keyExtractor={(item) => item.id}
-              keyboardShouldPersistTaps="handled"
-              ListEmptyComponent={
-                <Text style={{ color: '#978d9d', textAlign: 'center', marginTop: 32, fontSize: 14 }}>
-                  Nenhum comentário ainda. Seja o primeiro a elogiar este look!
-                </Text>
-              }
-              renderItem={({ item }) => (
-                <View style={styles.commentBox}>
-                  <TouchableOpacity
-                    onPress={() => {
-                      if (!item.userid) return;
-                      setShowComments(false);
-                      navigation.navigate('Profile', {
-                        profileUser: { id: item.userid, username: item.username },
-                        currentUser: user,
-                      });
-                    }}
-                  >
-                    <Text style={styles.commentUser}>@{item.username}</Text>
-                  </TouchableOpacity>
-                  <Text style={styles.commentText}>{item.texto}</Text>
-                </View>
-              )}
-            />
-            <View style={styles.commentInputArea}>
-              <TextInput
-                style={styles.input}
-                placeholder="Comentar..."
-                placeholderTextColor="#978d9d"
-                value={newComment}
-                onChangeText={setNewComment}
-                returnKeyType="send"
-                onSubmitEditing={handlePostComment}
-              />
-              <TouchableOpacity onPress={handlePostComment} style={[styles.sendButton, styles.clickable]}>
-                <MaterialCommunityIcons name="send" size={20} color="#4a0080" />
-              </TouchableOpacity>
-            </View>
-          </KeyboardAvoidingView>
-        </View>
-      </Modal>
+      {/* MODAL DE COMENTÁRIOS RESPONSIVO (MOBILE & DESKTOP) */}
+      <CommentsModal
+        visible={showComments}
+        postId={activePostId}
+        currentUser={user}
+        onClose={() => setShowComments(false)}
+        onCommentCountChange={handleCommentCountChange}
+        onNavigateProfile={(targetUser) =>
+          navigation.navigate('Profile', {
+            profileUser: targetUser,
+            currentUser: user,
+          })
+        }
+      />
 
     </View>
   );
