@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Image,
+  KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Image, Pressable, ScrollView
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -12,6 +12,7 @@ export default function ForgotPasswordScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const emailRef = useRef(null);
 
   const handleSendReset = async () => {
     if (!email.trim()) {
@@ -40,62 +41,68 @@ export default function ForgotPasswordScreen({ navigation }) {
         <LinearGradient colors={['#131313', '#2c0050', '#131313']} style={StyleSheet.absoluteFillObject} opacity={0.6} />
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboardView}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <MaterialCommunityIcons name="chevron-left" size={28} color="#ddb7ff" />
-            <Text style={styles.backText}>Voltar</Text>
-          </TouchableOpacity>
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+              <MaterialCommunityIcons name="chevron-left" size={28} color="#ddb7ff" />
+              <Text style={styles.backText}>Voltar</Text>
+            </TouchableOpacity>
 
-          <View style={styles.header}>
-            <Image source={require('../../logo-def-dresscode.png')} style={styles.logoImage} resizeMode="contain" />
-            <Text style={styles.title}>Recuperar senha</Text>
-            <Text style={styles.subtitle}>
-              {sent
-                ? 'Enviamos um link para redefinir sua senha. Verifique sua caixa de entrada e spam.'
-                : 'Informe o e-mail da sua conta. Enviaremos um link para criar uma nova senha.'}
-            </Text>
-          </View>
-
-          {!sent ? (
-            <View style={styles.card}>
-              <View style={styles.inputWrapper}>
-                <MaterialCommunityIcons name="email-outline" size={20} color="#978d9d" style={styles.iconStyle} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Seu e-mail"
-                  placeholderTextColor="#978d9d"
-                  value={email}
-                  onChangeText={setEmail}
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                  autoFocus
-                />
-              </View>
-
-              <TouchableOpacity style={styles.mainBtn} onPress={handleSendReset} disabled={loading}>
-                {loading ? (
-                  <ActivityIndicator color="#4a0080" />
-                ) : (
-                  <Text style={styles.btnText}>ENVIAR LINK DE RECUPERAÇÃO</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <View style={styles.card}>
-              <View style={styles.successIcon}>
-                <MaterialCommunityIcons name="email-check-outline" size={48} color="#ba7ef4" />
-              </View>
-              <Text style={styles.successEmail}>{email.trim().toLowerCase()}</Text>
-              <Text style={styles.successHint}>
-                Abra o e-mail e clique no link para definir uma nova senha. O link expira em algumas horas.
+            <View style={styles.header}>
+              <Image source={require('../../logo-def-dresscode.png')} style={styles.logoImage} resizeMode="contain" />
+              <Text style={styles.title}>Recuperar senha</Text>
+              <Text style={styles.subtitle}>
+                {sent
+                  ? 'Enviamos um link para redefinir sua senha. Verifique sua caixa de entrada e spam.'
+                  : 'Informe o e-mail da sua conta. Enviaremos um link para criar uma nova senha.'}
               </Text>
-              <TouchableOpacity style={styles.mainBtn} onPress={() => navigation.navigate('Login')}>
-                <Text style={styles.btnText}>VOLTAR AO LOGIN</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.resendBtn} onPress={() => { setSent(false); handleSendReset(); }}>
-                <Text style={styles.resendText}>Reenviar e-mail</Text>
-              </TouchableOpacity>
             </View>
-          )}
+
+            {!sent ? (
+              <View style={styles.card}>
+                <Pressable style={styles.inputWrapper} onPress={() => emailRef.current?.focus()}>
+                  <MaterialCommunityIcons name="email-outline" size={20} color="#978d9d" style={styles.iconStyle} />
+                  <TextInput
+                    ref={emailRef}
+                    style={styles.input}
+                    placeholder="Seu e-mail"
+                    placeholderTextColor="#978d9d"
+                    value={email}
+                    onChangeText={setEmail}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="email"
+                    keyboardType="email-address"
+                    returnKeyType="send"
+                    onSubmitEditing={handleSendReset}
+                  />
+                </Pressable>
+
+                <TouchableOpacity style={styles.mainBtn} onPress={handleSendReset} disabled={loading}>
+                  {loading ? (
+                    <ActivityIndicator color="#4a0080" />
+                  ) : (
+                    <Text style={styles.btnText}>ENVIAR LINK DE RECUPERAÇÃO</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={styles.card}>
+                <View style={styles.successIcon}>
+                  <MaterialCommunityIcons name="email-check-outline" size={48} color="#ba7ef4" />
+                </View>
+                <Text style={styles.successEmail}>{email.trim().toLowerCase()}</Text>
+                <Text style={styles.successHint}>
+                  Abra o e-mail e clique no link para definir uma nova senha. O link expira em algumas horas.
+                </Text>
+                <TouchableOpacity style={styles.mainBtn} onPress={() => navigation.navigate('Login')}>
+                  <Text style={styles.btnText}>VOLTAR AO LOGIN</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.resendBtn} onPress={() => { setSent(false); handleSendReset(); }}>
+                  <Text style={styles.resendText}>Reenviar e-mail</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </ScrollView>
         </KeyboardAvoidingView>
       </View>
     </View>
@@ -112,7 +119,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
   },
-  keyboardView: { flex: 1, paddingHorizontal: 20, paddingTop: Platform.OS === 'ios' ? 50 : 30 },
+  keyboardView: { flex: 1, paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 20 : (Platform.OS === 'ios' ? 50 : 30) },
   backBtn: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
   backText: { color: '#ddb7ff', fontSize: 16, marginLeft: 4 },
   header: { alignItems: 'center', marginBottom: 30 },
@@ -130,16 +137,17 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#131313',
+    backgroundColor: '#160d22',
     borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 50,
+    paddingHorizontal: 14,
+    height: 52,
     marginBottom: 20,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
+    cursor: 'text',
   },
   iconStyle: { marginRight: 10 },
-  input: { flex: 1, color: '#e5e2e1', fontSize: 15 },
+  input: { flex: 1, height: '100%', paddingVertical: 0, color: '#e5e2e1', fontSize: 16, outlineStyle: 'none', backgroundColor: 'transparent' },
   mainBtn: {
     backgroundColor: '#ddb7ff',
     height: 50,

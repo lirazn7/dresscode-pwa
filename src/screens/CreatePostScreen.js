@@ -100,7 +100,7 @@ export default function CreatePostScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <TouchableOpacity style={styles.imagePicker} onPress={pickImage} disabled={loading}>
             {image ? (
               <Image source={{ uri: image }} style={styles.previewImg} />
@@ -168,6 +168,6 @@ const styles = StyleSheet.create({
   sectionDivider: { flexDirection: 'row', alignItems: 'center', marginVertical: 20 },
   dividerLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
   dividerText: { color: '#978d9d', fontSize: 10, letterSpacing: 3, marginHorizontal: 15 },
-  input: { backgroundColor: '#160d22', borderRadius: 12, padding: 15, color: '#e5e2e1', marginBottom: 15, fontSize: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
+  input: { backgroundColor: '#160d22', borderRadius: 12, padding: 15, color: '#e5e2e1', marginBottom: 15, fontSize: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', outlineStyle: 'none' },
   inputMultiline: { minHeight: 80, textAlignVertical: 'top' }
 });

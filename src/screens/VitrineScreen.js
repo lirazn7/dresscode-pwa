@@ -164,6 +164,7 @@ export default function VitrineScreen({ navigation }) {
         </View>
 
         <Pressable
+          onPress={() => hasImage && setFullImage(item.imageuri)}
           onLongPress={() => hasImage && setFullImage(item.imageuri)}
           delayLongPress={400}
           accessible={true}
@@ -294,7 +295,7 @@ export default function VitrineScreen({ navigation }) {
       {/* MODAL DE COMENTÁRIOS */}
       <Modal visible={showComments} animationType="slide" transparent>
         <View style={styles.commentOverlay}>
-          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.commentContent}>
+          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.commentContent}>
             <View style={styles.commentHeader}>
               <Text style={styles.commentTitle}>Comentários</Text>
               <TouchableOpacity onPress={() => setShowComments(false)} style={styles.clickable}>
@@ -304,6 +305,7 @@ export default function VitrineScreen({ navigation }) {
             <FlatList
               data={commentList}
               keyExtractor={(item) => item.id}
+              keyboardShouldPersistTaps="handled"
               renderItem={({ item }) => (
                 <View style={styles.commentBox}>
                   <Text style={styles.commentUser}>@{item.username}</Text>
@@ -312,7 +314,15 @@ export default function VitrineScreen({ navigation }) {
               )}
             />
             <View style={styles.commentInputArea}>
-              <TextInput style={styles.input} placeholder="Comentar..." placeholderTextColor="#978d9d" value={newComment} onChangeText={setNewComment} />
+              <TextInput
+                style={styles.input}
+                placeholder="Comentar..."
+                placeholderTextColor="#978d9d"
+                value={newComment}
+                onChangeText={setNewComment}
+                returnKeyType="send"
+                onSubmitEditing={handlePostComment}
+              />
               <TouchableOpacity onPress={handlePostComment} style={[styles.sendButton, styles.clickable]}>
                 <MaterialCommunityIcons name="send" size={20} color="#4a0080" />
               </TouchableOpacity>
@@ -480,8 +490,8 @@ const styles = StyleSheet.create({
     marginLeft: 5,
   },
   listContent: {
-    paddingTop: 95,
-    paddingBottom: 110,
+    paddingTop: Platform.OS === 'web' ? 76 : 95,
+    paddingBottom: 120,
     paddingHorizontal: 16,
   },
   emptyFeed: {
@@ -506,7 +516,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 50 : 35,
+    paddingTop: Platform.OS === 'web' ? 16 : (Platform.OS === 'ios' ? 50 : 35),
     paddingBottom: 15,
     zIndex: 10,
     backgroundColor: 'rgba(19, 19, 19, 0.85)',
@@ -611,10 +621,13 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     color: '#e5e2e1',
-    backgroundColor: '#2a2a2a',
+    backgroundColor: '#160d22',
     borderRadius: 25,
     paddingHorizontal: 20,
     height: 46,
+    fontSize: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(221, 183, 255, 0.16)',
     outlineStyle: 'none',
   },
   sendButton: {

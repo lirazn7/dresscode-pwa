@@ -86,6 +86,9 @@ export default function SetUsernameScreen({ navigation }) {
               // Filtro por Expressão Regular para proibir espaços ou caracteres inválidos em usernames
               onChangeText={(t) => setUsername(t.replace(/[^a-zA-Z0-9._]/g, ''))}
               autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={handleSave}
             />
           </View>
           
@@ -115,7 +118,7 @@ const styles = StyleSheet.create({
   logo: { width: 120, height: 120, marginBottom: 20 },
   title: { fontSize: 22, color: '#fff', fontWeight: 'bold', marginBottom: 20 },
   inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.3)', height: 60, borderRadius: 30, paddingHorizontal: 20, width: '100%', marginBottom: 20 },
-  input: { flex: 1, color: '#fff', marginLeft: 10, fontSize: 16 },
+  input: { flex: 1, height: '100%', paddingVertical: 0, color: '#fff', marginLeft: 10, fontSize: 16, outlineStyle: 'none', backgroundColor: 'transparent' },
   button: { backgroundColor: '#2d1454', height: 60, borderRadius: 30, width: '100%', justifyContent: 'center', alignItems: 'center' },
   buttonText: { color: '#fff', fontWeight: 'bold' }
 });

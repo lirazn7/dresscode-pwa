@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Alert, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 // ── IMPORTAÇÃO DA INFRAESTRUTURA DO GOOGLE CLOUD ───────────────────────────
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   deniedText: { color: '#ffffffcc', fontSize: 15, textAlign: 'center', marginTop: 15, marginBottom: 25 },
   deniedBtn: { backgroundColor: '#350238', paddingHorizontal: 25, paddingVertical: 12, borderRadius: 12 },
   deniedBtnText: { color: '#ed85ff', fontWeight: 'bold' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 50, paddingBottom: 20, backgroundColor: '#350238' },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 18 : 50, paddingBottom: 18, backgroundColor: '#350238' },
   headerTitle: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
   statsBar: { backgroundColor: '#ed85ff', padding: 10, alignItems: 'center' },
   statsText: { color: '#1a011b', fontWeight: 'bold' },

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#160d22" />
     <meta name="description" content="DressCode — Rede social de moda, vitrine de looks (OOTD), closet pessoal e stylist com IA." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -16,24 +16,89 @@
 
     <title>DressCode</title>
     <style id="expo-reset">
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
       html,
       body {
+        width: 100%;
         height: 100%;
+        height: 100dvh;
         margin: 0;
         padding: 0;
         background-color: #0a050f;
-        overscroll-behavior-y: none;
-        -webkit-tap-highlight-color: transparent;
-      }
-      body {
+        overscroll-behavior: none;
         overflow: hidden;
       }
+
       #root {
         display: flex;
+        width: 100%;
         height: 100%;
+        height: 100dvh;
         flex: 1;
       }
-      /* Estilização discreta de barras de rolagem no navegador Desktop */
+
+      /* Remove completamente a borda/linha branca nativa do navegador nos inputs */
+      input,
+      textarea,
+      select,
+      button {
+        outline: none !important;
+        outline-width: 0 !important;
+        outline-style: none !important;
+        outline-color: transparent !important;
+        box-shadow: none !important;
+        -webkit-appearance: none;
+        appearance: none;
+      }
+
+      input:focus,
+      textarea:focus,
+      select:focus,
+      button:focus,
+      input:focus-visible,
+      textarea:focus-visible,
+      select:focus-visible,
+      button:focus-visible {
+        outline: none !important;
+        outline-width: 0 !important;
+        box-shadow: none !important;
+      }
+
+      /* Estiliza o preenchimento automático (autofill) do navegador no tema escuro roxo (elimina fundo branco/azul) */
+      input:-webkit-autofill,
+      input:-webkit-autofill:hover,
+      input:-webkit-autofill:focus,
+      input:-webkit-autofill:active,
+      textarea:-webkit-autofill {
+        -webkit-box-shadow: 0 0 0 1000px #160d22 inset !important;
+        box-shadow: 0 0 0 1000px #160d22 inset !important;
+        -webkit-text-fill-color: #e5e2e1 !important;
+        caret-color: #ddb7ff !important;
+        border-radius: 8px;
+        transition: background-color 600000s ease-in-out 0s;
+      }
+
+      /* Impede zoom forçado do Safari/Chrome Mobile ao focar campos de texto */
+      @media (max-width: 768px) {
+        input,
+        textarea {
+          font-size: 16px !important;
+        }
+      }
+
+      /* Seleção de texto na paleta roxa da marca */
+      ::selection {
+        background: rgba(186, 126, 244, 0.35);
+        color: #ffffff;
+      }
+
+      /* Barras de rolagem discretas no Desktop */
       ::-webkit-scrollbar {
         width: 5px;
         height: 5px;
@@ -42,7 +107,7 @@
         background: #0a050f;
       }
       ::-webkit-scrollbar-thumb {
-        background: rgba(186, 126, 244, 0.3);
+        background: rgba(186, 126, 244, 0.28);
         border-radius: 999px;
       }
     </style>

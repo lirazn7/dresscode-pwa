@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, Image, Dimensions, TouchableOpacity, StatusBar, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Image, Dimensions, TouchableOpacity, StatusBar, ActivityIndicator, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 // ── INFRAESTRUTURA DO GOOGLE CLOUD ─────────────────────────────────────────
@@ -56,7 +56,8 @@ export default function ClosetCategoryScreen({ route, navigation }) {
   }, [category?.id]);
 
   return (
-    <View style={styles.container}>
+    <View style={styles.outerContainer}>
+      <View style={styles.container}>
       <StatusBar barStyle="light-content" />
       
       {/* HEADER DINÂMICO */}
@@ -109,13 +110,15 @@ export default function ClosetCategoryScreen({ route, navigation }) {
           )}
         />
       )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#131313' },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, height: 80, paddingTop: 30 },
+  outerContainer: { flex: 1, backgroundColor: '#0a050f', alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, width: '100%', maxWidth: 480, backgroundColor: '#131313', position: 'relative', overflow: 'hidden' },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, height: Platform.OS === 'web' ? 60 : 80, paddingTop: Platform.OS === 'web' ? 10 : 30 },
   topLogo: { color: '#e5e2e1', fontSize: 22, fontWeight: 'bold', fontStyle: 'italic' },
   listContent: { paddingBottom: 50 },
   columnStyle: { paddingHorizontal: 15, justifyContent: 'space-between' },

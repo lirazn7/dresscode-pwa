@@ -57,8 +57,9 @@ export default function ClosetMainScreen({ navigation }) {
   }, [secureUserId]);
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+    <View style={styles.outerContainer}>
+      <View style={styles.container}>
+        <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
       
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         
@@ -133,12 +134,14 @@ export default function ClosetMainScreen({ navigation }) {
         )}
 
       </ScrollView>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#131313' },
+  outerContainer: { flex: 1, backgroundColor: '#0a050f', alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, width: '100%', maxWidth: 480, backgroundColor: '#131313', position: 'relative', overflow: 'hidden' },
   scrollContent: { paddingBottom: 100 },
   headerHero: { width: '100%', height: 300, justifyContent: 'flex-end' },
   heroImg: { ...StyleSheet.absoluteFillObject, opacity: 0.5 },

@@ -1,7 +1,8 @@
 import React, { useState, useRef } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar, Image,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Animated, Dimensions
+  KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Animated, Dimensions,
+  ScrollView, Pressable
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -26,6 +27,14 @@ export default function LoginScreen({ navigation }) {
   const [password, setPassword] = useState('');
   const [nome, setNome] = useState('');
   const [username, setUsername] = useState('');
+  const [focusedField, setFocusedField] = useState(null);
+
+  const emailRef = useRef(null);
+  const passwordRef = useRef(null);
+  const regNomeRef = useRef(null);
+  const regUsernameRef = useRef(null);
+  const regEmailRef = useRef(null);
+  const regPasswordRef = useRef(null);
 
   // Motion do card: translada para o lado e faz fade ao trocar Login/Registro
   const slideAnim = useRef(new Animated.Value(0)).current;
@@ -176,7 +185,11 @@ export default function LoginScreen({ navigation }) {
         <LinearGradient colors={['#131313', '#2c0050', '#131313']} style={StyleSheet.absoluteFillObject} opacity={0.6} />
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboardView}>
-          <View style={styles.inner}>
+          <ScrollView
+            contentContainerStyle={styles.scrollInner}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
 
             <Animated.View
               style={[
@@ -196,35 +209,54 @@ export default function LoginScreen({ navigation }) {
               <Animated.View style={{ transform: [{ translateX: slideAnim }], opacity: fadeAnim }}>
                 {!isRegisterMode ? (
                   <View style={styles.formContainer}>
-                    <View style={styles.inputWrapper}>
-                      <MaterialCommunityIcons name="email-outline" size={20} color="#978d9d" style={styles.iconStyle} />
+                    <Pressable
+                      style={[styles.inputWrapper, focusedField === 'login-email' && styles.inputWrapperFocused]}
+                      onPress={() => emailRef.current?.focus()}
+                    >
+                      <MaterialCommunityIcons name="email-outline" size={20} color={focusedField === 'login-email' ? '#ddb7ff' : '#978d9d'} style={styles.iconStyle} />
                       <TextInput
+                        ref={emailRef}
                         style={styles.input}
                         placeholder="Email"
                         placeholderTextColor="#978d9d"
                         value={email}
                         onChangeText={setEmail}
                         autoCapitalize="none"
+                        autoCorrect={false}
+                        autoComplete="email"
                         keyboardType="email-address"
+                        returnKeyType="next"
+                        onFocus={() => setFocusedField('login-email')}
+                        onBlur={() => setFocusedField((prev) => (prev === 'login-email' ? null : prev))}
+                        onSubmitEditing={() => passwordRef.current?.focus()}
                       />
-                    </View>
+                    </Pressable>
 
-                    <View style={styles.inputWrapper}>
-                      <MaterialCommunityIcons name="lock-outline" size={20} color="#978d9d" style={styles.iconStyle} />
+                    <Pressable
+                      style={[styles.inputWrapper, focusedField === 'login-pass' && styles.inputWrapperFocused]}
+                      onPress={() => passwordRef.current?.focus()}
+                    >
+                      <MaterialCommunityIcons name="lock-outline" size={20} color={focusedField === 'login-pass' ? '#ddb7ff' : '#978d9d'} style={styles.iconStyle} />
                       <TextInput
+                        ref={passwordRef}
                         style={styles.input}
                         placeholder="Senha"
                         placeholderTextColor="#978d9d"
                         secureTextEntry={!showPass}
                         value={password}
                         onChangeText={setPassword}
+                        autoComplete="current-password"
+                        returnKeyType="go"
+                        onFocus={() => setFocusedField('login-pass')}
+                        onBlur={() => setFocusedField((prev) => (prev === 'login-pass' ? null : prev))}
+                        onSubmitEditing={handleLogin}
                       />
-                      <TouchableOpacity onPress={() => setShowPass(!showPass)} style={{ padding: 6 }}>
+                      <TouchableOpacity onPress={() => setShowPass(!showPass)} style={{ padding: 8 }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                         <MaterialCommunityIcons name={showPass ? "eye-off-outline" : "eye-outline"} size={20} color="#978d9d" />
                       </TouchableOpacity>
-                    </View>
+                    </Pressable>
 
-                    <TouchableOpacity onPress={handleForgotPassword}>
+                    <TouchableOpacity onPress={handleForgotPassword} style={{ alignSelf: 'flex-end', paddingVertical: 4 }}>
                       <Text style={styles.forgotText}>Esqueceu sua senha?</Text>
                     </TouchableOpacity>
 
@@ -245,25 +277,94 @@ export default function LoginScreen({ navigation }) {
                   </View>
                 ) : (
                   <View style={styles.formContainer}>
-                    <View style={styles.inputWrapper}>
-                      <MaterialCommunityIcons name="account-outline" size={20} color="#978d9d" style={styles.iconStyle} />
-                      <TextInput style={styles.input} placeholder="Nome Completo" placeholderTextColor="#978d9d" value={nome} onChangeText={setNome} />
-                    </View>
+                    <Pressable
+                      style={[styles.inputWrapper, focusedField === 'reg-nome' && styles.inputWrapperFocused]}
+                      onPress={() => regNomeRef.current?.focus()}
+                    >
+                      <MaterialCommunityIcons name="account-outline" size={20} color={focusedField === 'reg-nome' ? '#ddb7ff' : '#978d9d'} style={styles.iconStyle} />
+                      <TextInput
+                        ref={regNomeRef}
+                        style={styles.input}
+                        placeholder="Nome Completo"
+                        placeholderTextColor="#978d9d"
+                        value={nome}
+                        onChangeText={setNome}
+                        autoComplete="name"
+                        returnKeyType="next"
+                        onFocus={() => setFocusedField('reg-nome')}
+                        onBlur={() => setFocusedField((prev) => (prev === 'reg-nome' ? null : prev))}
+                        onSubmitEditing={() => regUsernameRef.current?.focus()}
+                      />
+                    </Pressable>
 
-                    <View style={styles.inputWrapper}>
-                      <MaterialCommunityIcons name="at" size={20} color="#978d9d" style={styles.iconStyle} />
-                      <TextInput style={styles.input} placeholder="Username" placeholderTextColor="#978d9d" value={username} onChangeText={setUsername} autoCapitalize="none" />
-                    </View>
+                    <Pressable
+                      style={[styles.inputWrapper, focusedField === 'reg-user' && styles.inputWrapperFocused]}
+                      onPress={() => regUsernameRef.current?.focus()}
+                    >
+                      <MaterialCommunityIcons name="at" size={20} color={focusedField === 'reg-user' ? '#ddb7ff' : '#978d9d'} style={styles.iconStyle} />
+                      <TextInput
+                        ref={regUsernameRef}
+                        style={styles.input}
+                        placeholder="Username"
+                        placeholderTextColor="#978d9d"
+                        value={username}
+                        onChangeText={(t) => setUsername(t.replace(/[^a-zA-Z0-9._]/g, ''))}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        autoComplete="username"
+                        returnKeyType="next"
+                        onFocus={() => setFocusedField('reg-user')}
+                        onBlur={() => setFocusedField((prev) => (prev === 'reg-user' ? null : prev))}
+                        onSubmitEditing={() => regEmailRef.current?.focus()}
+                      />
+                    </Pressable>
 
-                    <View style={styles.inputWrapper}>
-                      <MaterialCommunityIcons name="email-outline" size={20} color="#978d9d" style={styles.iconStyle} />
-                      <TextInput style={styles.input} placeholder="E-mail" placeholderTextColor="#978d9d" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-                    </View>
+                    <Pressable
+                      style={[styles.inputWrapper, focusedField === 'reg-email' && styles.inputWrapperFocused]}
+                      onPress={() => regEmailRef.current?.focus()}
+                    >
+                      <MaterialCommunityIcons name="email-outline" size={20} color={focusedField === 'reg-email' ? '#ddb7ff' : '#978d9d'} style={styles.iconStyle} />
+                      <TextInput
+                        ref={regEmailRef}
+                        style={styles.input}
+                        placeholder="E-mail"
+                        placeholderTextColor="#978d9d"
+                        value={email}
+                        onChangeText={setEmail}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        autoComplete="email"
+                        keyboardType="email-address"
+                        returnKeyType="next"
+                        onFocus={() => setFocusedField('reg-email')}
+                        onBlur={() => setFocusedField((prev) => (prev === 'reg-email' ? null : prev))}
+                        onSubmitEditing={() => regPasswordRef.current?.focus()}
+                      />
+                    </Pressable>
 
-                    <View style={styles.inputWrapper}>
-                      <MaterialCommunityIcons name="lock-outline" size={20} color="#978d9d" style={styles.iconStyle} />
-                      <TextInput style={styles.input} placeholder="Senha" placeholderTextColor="#978d9d" secureTextEntry value={password} onChangeText={setPassword} />
-                    </View>
+                    <Pressable
+                      style={[styles.inputWrapper, focusedField === 'reg-pass' && styles.inputWrapperFocused]}
+                      onPress={() => regPasswordRef.current?.focus()}
+                    >
+                      <MaterialCommunityIcons name="lock-outline" size={20} color={focusedField === 'reg-pass' ? '#ddb7ff' : '#978d9d'} style={styles.iconStyle} />
+                      <TextInput
+                        ref={regPasswordRef}
+                        style={styles.input}
+                        placeholder="Senha"
+                        placeholderTextColor="#978d9d"
+                        secureTextEntry={!showPass}
+                        value={password}
+                        onChangeText={setPassword}
+                        autoComplete="new-password"
+                        returnKeyType="done"
+                        onFocus={() => setFocusedField('reg-pass')}
+                        onBlur={() => setFocusedField((prev) => (prev === 'reg-pass' ? null : prev))}
+                        onSubmitEditing={handleRegister}
+                      />
+                      <TouchableOpacity onPress={() => setShowPass(!showPass)} style={{ padding: 8 }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                        <MaterialCommunityIcons name={showPass ? "eye-off-outline" : "eye-outline"} size={20} color="#978d9d" />
+                      </TouchableOpacity>
+                    </Pressable>
 
                     <TouchableOpacity style={[styles.mainBtn, { backgroundColor: '#ba7ef4' }]} onPress={handleRegister} disabled={loading}>
                       {loading ? <ActivityIndicator color="#fff" /> : <Text style={[styles.btnText, { color: '#fff' }]}>CRIAR CONTA</Text>}
@@ -274,7 +375,7 @@ export default function LoginScreen({ navigation }) {
             </Animated.View>
 
             <Animated.View style={[styles.footer, { opacity: cardOpacity }]}>
-              <TouchableOpacity onPress={toggleMode}>
+              <TouchableOpacity onPress={toggleMode} style={{ paddingVertical: 6, paddingHorizontal: 10 }}>
                 <Text style={styles.toggleText}>
                   {isRegisterMode ? "Já tem conta? " : "Novo por aqui? "}
                   <Text style={styles.toggleBold}>{isRegisterMode ? "Login" : "Registre-se"}</Text>
@@ -282,7 +383,7 @@ export default function LoginScreen({ navigation }) {
               </TouchableOpacity>
             </Animated.View>
 
-          </View>
+          </ScrollView>
         </KeyboardAvoidingView>
 
         {showLoader && (
@@ -315,11 +416,12 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
   },
-  inner: {
-    flex: 1,
+  scrollInner: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 20,
+    paddingVertical: 24,
   },
   header: {
     alignItems: 'center',
@@ -351,19 +453,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#160d22',
     borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 50,
+    paddingHorizontal: 14,
+    height: 52,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
+    cursor: 'text',
+  },
+  inputWrapperFocused: {
+    borderColor: 'rgba(221, 183, 255, 0.65)',
   },
   iconStyle: {
     marginRight: 10,
   },
   input: {
     flex: 1,
+    height: '100%',
+    paddingVertical: 0,
     color: '#e5e2e1',
-    fontSize: 15,
+    fontSize: 16,
+    backgroundColor: 'transparent',
+    outlineStyle: 'none',
   },
   forgotText: {
     color: '#978d9d',

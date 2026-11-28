@@ -134,6 +134,7 @@ export default function SearchScreen({ navigation }) {
             data={results}
             keyExtractor={(item) => item.id} // ID alfanumérico do Firestore
             renderItem={renderUserItem}
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
               searchQuery.length > 1 ? (
@@ -166,26 +167,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row', 
     alignItems: 'center', 
     paddingHorizontal: 15, 
-    paddingTop: Platform.OS === 'ios' ? 10 : 30, 
+    paddingTop: Platform.OS === 'web' ? 14 : (Platform.OS === 'ios' ? 10 : 30), 
     paddingBottom: 15,
     borderBottomWidth: 1,
     borderColor: 'rgba(255,255,255,0.05)',
     maxHeight: Platform.OS === 'ios' ? 70 : 90
   },
-  backBtn: { marginRight: 15 },
+  backBtn: { marginRight: 15, padding: 4 },
   searchBox: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#160d22',
-    height: 45,
-    borderRadius: 22,
+    height: 46,
+    borderRadius: 23,
     paddingHorizontal: 15,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)'
+    borderColor: 'rgba(221, 183, 255, 0.16)'
   },
   searchIcon: { marginRight: 10 },
-  searchInput: { flex: 1, color: '#e5e2e1', fontSize: 16 },
+  searchInput: { flex: 1, height: '100%', paddingVertical: 0, color: '#e5e2e1', fontSize: 16, outlineStyle: 'none', backgroundColor: 'transparent' },
   listContent: { paddingHorizontal: 20, paddingTop: 20 },
   userCard: {
     flexDirection: 'row',

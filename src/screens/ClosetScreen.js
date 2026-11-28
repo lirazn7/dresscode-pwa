@@ -317,10 +317,10 @@ export default function ClosetScreen({ navigation }) {
         {/* MODAL CRIAR */}
         <Modal visible={showCreateModal} animationType="fade" transparent>
           <View style={styles.modalOverlay}>
-            <KeyboardAvoidingView behavior="padding" style={styles.modalContent}>
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalContent}>
               <Text style={styles.modalTitle}>{modalTarget === 'collection' ? 'Nova Coleção' : 'Nova Categoria'}</Text>
               <TextInput style={styles.emojiInput} value={newEmoji} onChangeText={setNewEmoji} maxLength={2} />
-              <TextInput style={styles.textInput} placeholder="Nome" placeholderTextColor="#978d9d" value={newName} onChangeText={setNewName} />
+              <TextInput style={styles.textInput} placeholder="Nome" placeholderTextColor="#978d9d" value={newName} onChangeText={setNewName} returnKeyType="done" onSubmitEditing={handleCreateNew} />
               <View style={styles.modalActions}>
                 <TouchableOpacity onPress={() => setShowCreateModal(false)}><Text style={{ color: '#978d9d' }}>Cancelar</Text></TouchableOpacity>
                 <TouchableOpacity style={styles.saveBtn} onPress={handleCreateNew}><Text style={styles.saveBtnText}>Criar</Text></TouchableOpacity>
@@ -332,10 +332,10 @@ export default function ClosetScreen({ navigation }) {
         {/* MODAL UPLOAD */}
         <Modal visible={showUploadModal} animationType="slide" transparent>
           <View style={styles.modalOverlay}>
-            <KeyboardAvoidingView behavior="padding" style={styles.modalContent}>
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalContent}>
               <Text style={styles.modalTitle}>Detalhes da Peça</Text>
               {tempImage && <Image source={{ uri: tempImage.uri }} style={styles.previewImg} />}
-              <TextInput style={styles.textInput} placeholder="Nome da peça (Ex: Tênis Branco)" placeholderTextColor="#978d9d" value={pieceLegenda} onChangeText={setPieceLegenda} />
+              <TextInput style={styles.textInput} placeholder="Nome da peça (Ex: Tênis Branco)" placeholderTextColor="#978d9d" value={pieceLegenda} onChangeText={setPieceLegenda} returnKeyType="done" onSubmitEditing={confirmUpload} />
               <View style={styles.modalActions}>
                 <TouchableOpacity onPress={() => setShowUploadModal(false)}><Text style={{ color: '#978d9d' }}>Cancelar</Text></TouchableOpacity>
                 <TouchableOpacity style={styles.saveBtn} onPress={confirmUpload}><Text style={styles.saveBtnText}>Salvar</Text></TouchableOpacity>
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
   },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 50, paddingBottom: 20, width: '100%' },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 18 : 50, paddingBottom: 20, width: '100%' },
   topLogo: { color: '#e5e2e1', fontSize: 18, fontStyle: 'italic', fontWeight: 'bold' },
   scrollContent: { paddingBottom: 150 },
   heroSection: { padding: 30, paddingTop: 10 },
@@ -387,12 +387,12 @@ const styles = StyleSheet.create({
   bottomNav: { flexDirection: 'row', width: '92%', height: 70, backgroundColor: 'rgba(22, 13, 34, 0.95)', borderRadius: 35, alignItems: 'center', justifyContent: 'space-around', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   centerAddBtn: { marginTop: -35 },
   addBtnGradient: { width: 60, height: 60, borderRadius: 30, justifyContent: 'center', alignItems: 'center', borderWidth: 3, borderColor: '#131313' },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', padding: 25 },
-  modalContent: { backgroundColor: '#160d22', borderRadius: 20, padding: 25, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center', padding: 25 },
+  modalContent: { width: '100%', maxWidth: 420, backgroundColor: '#160d22', borderRadius: 20, padding: 25, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   modalTitle: { color: '#e5e2e1', fontSize: 20, fontWeight: 'bold', marginBottom: 20 },
   previewImg: { width: '100%', height: 200, borderRadius: 12, marginBottom: 20 },
-  emojiInput: { backgroundColor: '#131313', color: '#fff', fontSize: 32, textAlign: 'center', borderRadius: 12, height: 60, marginBottom: 15 },
-  textInput: { backgroundColor: '#131313', color: '#e5e2e1', borderRadius: 12, height: 55, paddingHorizontal: 15, marginBottom: 20 },
+  emojiInput: { backgroundColor: '#160d22', color: '#fff', fontSize: 32, textAlign: 'center', borderRadius: 12, height: 60, marginBottom: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', outlineStyle: 'none' },
+  textInput: { backgroundColor: '#160d22', color: '#e5e2e1', fontSize: 16, borderRadius: 12, height: 52, paddingHorizontal: 15, marginBottom: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', outlineStyle: 'none' },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 25 },
   saveBtn: { backgroundColor: '#ba7ef4', paddingHorizontal: 25, paddingVertical: 12, borderRadius: 12 },
   saveBtnText: { color: '#160d22', fontWeight: 'bold' }

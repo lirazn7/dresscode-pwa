@@ -419,7 +419,7 @@ export default function ProfileScreen({ route, navigation }) {
         {/* MODAL EDIÇÃO DE BIO */}
         <Modal visible={isEditing} animationType="fade" transparent>
           <View style={styles.modalOverlay}>
-            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalWrapper}>
+            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.modalWrapper}>
               <View style={styles.modalContent}>
                 <Text style={styles.modalHeader}>Editar Bio</Text>
                 <View style={styles.inputBox}>
@@ -449,13 +449,13 @@ export default function ProfileScreen({ route, navigation }) {
         {/* MODAL ALTERAR SENHA */}
         <Modal visible={isChangingPassword} animationType="fade" transparent>
           <View style={styles.modalOverlay}>
-            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalWrapper}>
+            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.modalWrapper}>
               <View style={styles.modalContent}>
                 <Text style={styles.modalHeader}>Alterar Senha</Text>
 
-                <View style={[styles.inputBox, { marginBottom: 15 }]}>
+                <View style={[styles.passwordBox, { marginBottom: 15 }]}>
                   <TextInput
-                    style={styles.textInput}
+                    style={styles.passwordInput}
                     secureTextEntry
                     placeholder="Nova senha (min. 6 caracteres)"
                     placeholderTextColor="#978d9d"
@@ -464,14 +464,16 @@ export default function ProfileScreen({ route, navigation }) {
                   />
                 </View>
 
-                <View style={styles.inputBox}>
+                <View style={styles.passwordBox}>
                   <TextInput
-                    style={styles.textInput}
+                    style={styles.passwordInput}
                     secureTextEntry
                     placeholder="Confirme a nova senha"
                     placeholderTextColor="#978d9d"
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
+                    returnKeyType="done"
+                    onSubmitEditing={handleUpdatePassword}
                   />
                 </View>
 
@@ -550,12 +552,14 @@ const styles = StyleSheet.create({
   bottomNav: { flexDirection: 'row', width: '92%', height: 70, backgroundColor: 'rgba(22, 13, 34, 0.95)', borderRadius: 35, alignItems: 'center', justifyContent: 'space-around', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   centerAddBtn: { marginTop: -35 },
   addBtnGradient: { width: 60, height: 60, borderRadius: 30, justifyContent: 'center', alignItems: 'center', borderWidth: 3, borderColor: '#131313' },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', padding: 20 },
-  modalWrapper: { width: '100%' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  modalWrapper: { width: '100%', maxWidth: 420 },
   modalContent: { backgroundColor: '#160d22', borderRadius: 20, padding: 25, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   modalHeader: { color: '#e5e2e1', fontSize: 20, fontWeight: 'bold', marginBottom: 20 },
-  inputBox: { backgroundColor: '#131313', borderRadius: 12, padding: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
-  textInput: { color: '#e5e2e1', fontSize: 15, minHeight: 80, textAlignVertical: 'top' },
+  inputBox: { backgroundColor: '#160d22', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  textInput: { color: '#e5e2e1', fontSize: 16, minHeight: 80, textAlignVertical: 'top', outlineStyle: 'none' },
+  passwordBox: { backgroundColor: '#160d22', borderRadius: 12, paddingHorizontal: 14, height: 50, justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  passwordInput: { color: '#e5e2e1', fontSize: 16, height: '100%', paddingVertical: 0, outlineStyle: 'none', backgroundColor: 'transparent' },
   modalButtons: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', marginTop: 25, gap: 25 },
   btnCancelText: { color: '#978d9d', fontWeight: 'bold' },
   btnSave: { backgroundColor: '#ba7ef4', paddingHorizontal: 25, paddingVertical: 12, borderRadius: 12 },

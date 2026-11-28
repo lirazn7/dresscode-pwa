@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, ActivityIndicator, Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import SearchScreen from './src/screens/SearchScreen';
@@ -91,6 +91,39 @@ function Routes() {
 }
 
 export default function App() {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const styleId = 'dresscode-web-ux-fixes';
+    if (document.getElementById(styleId)) return;
+    const style = document.createElement('style');
+    style.id = styleId;
+    style.textContent = `
+      input, textarea, select, button {
+        outline: none !important;
+        outline-width: 0 !important;
+        outline-style: none !important;
+        box-shadow: none !important;
+        -webkit-tap-highlight-color: transparent;
+      }
+      input:focus, textarea:focus, input:focus-visible, textarea:focus-visible {
+        outline: none !important;
+        outline-width: 0 !important;
+        box-shadow: none !important;
+      }
+      input:-webkit-autofill,
+      input:-webkit-autofill:hover,
+      input:-webkit-autofill:focus,
+      input:-webkit-autofill:active {
+        -webkit-box-shadow: 0 0 0 1000px #160d22 inset !important;
+        box-shadow: 0 0 0 1000px #160d22 inset !important;
+        -webkit-text-fill-color: #e5e2e1 !important;
+        caret-color: #ddb7ff !important;
+        transition: background-color 600000s ease-in-out 0s;
+      }
+    `;
+    document.head.appendChild(style);
+  }, []);
+
   return (
     <AuthProvider>
       <WebAlertBridge />

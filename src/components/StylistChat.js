@@ -1,7 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, Modal, TextInput,
-  FlatList, ActivityIndicator, KeyboardAvoidingView, Platform, Animated,
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Modal,
+  TextInput,
+  FlatList,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Animated,
   Dimensions,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -20,6 +29,13 @@ const GREETINGS = [
   'O que você vai usar hoje?',
   'Tem algum evento especial? Posso sugerir um look!',
   'Frio, calor ou chuva? Vamos montar algo perfeito.',
+];
+
+const QUICK_PROMPTS = [
+  'Jantar casual à noite',
+  'Look de trabalho estiloso',
+  'Dia fresco e confortável',
+  'Rolê de fim de semana',
 ];
 
 const SESSION_GREETING_KEY = '@dresscode_stylist_greeting';
@@ -96,13 +112,14 @@ export default function StylistChat() {
     }
   };
 
-  const handleSend = async () => {
-    const trimmed = input.trim();
+  const handleSend = async (presetText) => {
+    const raw = typeof presetText === 'string' ? presetText : input;
+    const trimmed = raw.trim();
     if (!trimmed || loading || !secureUserId) return;
 
     const userMsg = { id: Date.now().toString(), role: 'user', content: trimmed };
     setMessages((prev) => [...prev, userMsg]);
-    setInput('');
+    if (typeof presetText !== 'string') setInput('');
     setLoading(true);
 
     try {
@@ -118,7 +135,7 @@ export default function StylistChat() {
         {
           id: `${Date.now()}-err`,
           role: 'assistant',
-          content: 'Desculpe, não consegui gerar uma sugestão agora. Tente novamente em instantes.',
+          content: 'Desculpe, não consegui gerar uma sugestão agora. Verifique se a chave da IA está configurada ou tente novamente.',
         },
       ]);
     } finally {
@@ -130,16 +147,23 @@ export default function StylistChat() {
 
   return (
     <>
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={openChat}
-        activeOpacity={0.85}
-        accessibilityLabel="Abrir assistente de moda"
-      >
-        <LinearGradient colors={['#ba7ef4', '#4b0082']} style={styles.fabGradient}>
-          <MaterialCommunityIcons name="star-four-points" size={26} color="#fff" />
-        </LinearGradient>
-      </TouchableOpacity>
+      {/* Wrapper centralizado em 480px garante que o botão da IA fique dentro da moldura do app tanto no Celular quanto no PC */}
+      <View style={styles.fabHostFrame} pointerEvents="box-none">
+        <View style={styles.fabInnerTrack} pointerEvents="box-none">
+          <TouchableOpacity
+            style={styles.fab}
+            onPress={openChat}
+            activeOpacity={0.88}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir assistente DressCode AI"
+          >
+            <LinearGradient colors={['#c88ff8', '#5b0e99']} style={styles.fabGradient}>
+              <MaterialCommunityIcons name="star-four-points" size={22} color="#fff" />
+              <Text style={styles.fabLabel}>AI</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+      </View>
 
       <Modal visible={visible} animationType="none" transparent onRequestClose={() => setVisible(false)}>
         <View style={styles.overlay}>
@@ -170,16 +194,36 @@ export default function StylistChat() {
                 keyExtractor={(item) => item.id}
                 style={styles.messageList}
                 contentContainerStyle={styles.messageListContent}
+                keyboardShouldPersistTaps="handled"
                 ListHeaderComponent={
-                  <View style={styles.greetingBox}>
-                    <TypingGreeting text={greeting} />
+                  <View>
+                    <View style={styles.greetingBox}>
+                      <TypingGreeting text={greeting} />
+                    </View>
+                    {messages.length === 0 && (
+                      <View style={styles.quickPromptsWrap}>
+                        {QUICK_PROMPTS.map((prompt) => (
+                          <TouchableOpacity
+                            key={prompt}
+                            style={styles.quickChip}
+                            onPress={() => handleSend(prompt)}
+                            disabled={loading}
+                          >
+                            <MaterialCommunityIcons name="auto-fix" size={14} color="#ddb7ff" />
+                            <Text style={styles.quickChipText}>{prompt}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    )}
                   </View>
                 }
                 renderItem={({ item }) => (
-                  <View style={[
-                    styles.messageBubble,
-                    item.role === 'user' ? styles.userBubble : styles.aiBubble,
-                  ]}>
+                  <View
+                    style={[
+                      styles.messageBubble,
+                      item.role === 'user' ? styles.userBubble : styles.aiBubble,
+                    ]}
+                  >
                     <Text style={item.role === 'user' ? styles.userText : styles.aiText}>
                       {item.content}
                     </Text>
@@ -202,13 +246,14 @@ export default function StylistChat() {
                   placeholderTextColor="#978d9d"
                   value={input}
                   onChangeText={setInput}
-                  multiline
                   maxLength={500}
                   editable={!loading}
+                  returnKeyType="send"
+                  onSubmitEditing={() => handleSend()}
                 />
                 <TouchableOpacity
                   style={[styles.sendBtn, (!input.trim() || loading) && styles.sendBtnDisabled]}
-                  onPress={handleSend}
+                  onPress={() => handleSend()}
                   disabled={!input.trim() || loading}
                 >
                   <MaterialCommunityIcons name="send" size={20} color="#4a0080" />
@@ -223,49 +268,74 @@ export default function StylistChat() {
 }
 
 const styles = StyleSheet.create({
+  fabHostFrame: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 90,
+  },
+  fabInnerTrack: {
+    width: '100%',
+    maxWidth: 480,
+    flex: 1,
+    position: 'relative',
+  },
   fab: {
     position: 'absolute',
-    right: 16,
-    bottom: 100,
-    zIndex: 999,
-    elevation: 8,
+    right: 18,
+    bottom: 102,
+    borderRadius: 999,
+    elevation: 10,
     shadowColor: '#ba7ef4',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.45,
+    shadowRadius: 12,
+    cursor: 'pointer',
   },
   fabGradient: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+    height: 48,
+    paddingHorizontal: 15,
+    borderRadius: 999,
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.15)',
+    gap: 5,
+    borderWidth: 1.5,
+    borderColor: 'rgba(221, 183, 255, 0.35)',
+  },
+  fabLabel: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 0.6,
   },
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(0,0,0,0.6)',
   },
   backdrop: { ...StyleSheet.absoluteFillObject },
   panel: {
     maxWidth: 480,
     width: '100%',
     alignSelf: 'center',
-    height: '78%',
+    height: '80%',
     backgroundColor: '#160d22',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderWidth: 1,
-    borderColor: 'rgba(221,183,255,0.12)',
+    borderColor: 'rgba(221,183,255,0.14)',
   },
   panelInner: { flex: 1 },
   panelHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.06)',
   },
@@ -279,7 +349,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: { color: '#e5e2e1', fontSize: 16, fontWeight: 'bold' },
   headerSub: { color: '#978d9d', fontSize: 12 },
-  closeBtn: { padding: 4 },
+  closeBtn: { padding: 6, cursor: 'pointer' },
   messageList: { flex: 1 },
   messageListContent: { padding: 16, paddingBottom: 8 },
   greetingBox: {
@@ -291,6 +361,29 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(186,126,244,0.15)',
   },
   greetingText: { color: '#ddb7ff', fontSize: 16, lineHeight: 24, fontStyle: 'italic' },
+  quickPromptsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 16,
+  },
+  quickChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(186, 126, 244, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(221, 183, 255, 0.22)',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    cursor: 'pointer',
+  },
+  quickChipText: {
+    color: '#e5e2e1',
+    fontSize: 13,
+    fontWeight: '600',
+  },
   messageBubble: {
     maxWidth: '88%',
     borderRadius: 16,
@@ -307,38 +400,39 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.06)',
   },
-  userText: { color: '#160d22', fontSize: 14, lineHeight: 20 },
-  aiText: { color: '#e5e2e1', fontSize: 14, lineHeight: 21 },
+  userText: { color: '#160d22', fontSize: 15, lineHeight: 21 },
+  aiText: { color: '#e5e2e1', fontSize: 15, lineHeight: 22 },
   loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   loadingText: { color: '#978d9d', fontSize: 13 },
   inputRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     padding: 12,
-    paddingBottom: Platform.OS === 'ios' ? 28 : 16,
+    paddingBottom: Platform.OS === 'ios' ? 24 : 14,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.06)',
     gap: 8,
   },
   input: {
     flex: 1,
-    backgroundColor: '#131313',
-    borderRadius: 20,
+    backgroundColor: '#160d22',
+    borderRadius: 22,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    height: 46,
     color: '#e5e2e1',
-    fontSize: 14,
-    maxHeight: 100,
+    fontSize: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: 'rgba(221, 183, 255, 0.16)',
+    outlineStyle: 'none',
   },
   sendBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: '#ddb7ff',
     justifyContent: 'center',
     alignItems: 'center',
+    cursor: 'pointer',
   },
   sendBtnDisabled: { opacity: 0.4 },
 });
