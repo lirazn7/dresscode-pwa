@@ -117,20 +117,16 @@ export default function App() {
     style.id = styleId;
     style.textContent = `
       input, textarea, select, button {
-        outline: none !important;
-        outline-width: 0 !important;
-        outline-style: none !important;
-        box-shadow: none !important;
         -webkit-tap-highlight-color: transparent;
       }
       input, textarea {
         min-width: 0 !important;
         max-width: 100% !important;
       }
-      input:focus, textarea:focus, input:focus-visible, textarea:focus-visible {
-        outline: none !important;
-        outline-width: 0 !important;
-        box-shadow: none !important;
+      /* Foco visível em roxo (acessibilidade) — substitui o outline: none anterior */
+      input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible {
+        outline: 2px solid #6C4FE0 !important;
+        outline-offset: 2px;
       }
       input:-webkit-autofill,
       input:-webkit-autofill:hover,
