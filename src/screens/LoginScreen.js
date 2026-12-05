@@ -1,12 +1,13 @@
 import React, { useState, useRef } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar, Image,
+  View, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar,
   KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Animated, Dimensions,
   ScrollView, Pressable
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
+import DressCodeLogo from '../components/DressCodeLogo';
+import theme from '../theme';
 
 import { auth, db, isFirebaseConfigured } from '../database/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
@@ -204,9 +205,7 @@ export default function LoginScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <View style={styles.responsiveContainer}>
-        <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
-        <LinearGradient colors={['#131313', '#2c0050', '#131313']} style={StyleSheet.absoluteFillObject} opacity={0.6} />
-
+        <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboardView}>
           <ScrollView
             contentContainerStyle={styles.scrollInner}
@@ -221,11 +220,7 @@ export default function LoginScreen({ navigation }) {
               ]}
               onLayout={handleHeaderLayout}
             >
-              <Image
-                source={require('../../logo-def-dresscode.png')}
-                style={styles.logoImage}
-                resizeMode="contain"
-              />
+              <DressCodeLogo size={120} color={theme.colors.purple} showWordmark />
             </Animated.View>
 
             <Animated.View style={[styles.card, { opacity: cardOpacity }]}>
@@ -239,14 +234,14 @@ export default function LoginScreen({ navigation }) {
                       <MaterialCommunityIcons
                         name={email.trim().startsWith('@') ? 'at' : 'account-circle-outline'}
                         size={20}
-                        color={focusedField === 'login-email' ? '#ddb7ff' : '#978d9d'}
+                        color={focusedField === 'login-email' ? theme.colors.accent : theme.colors.secondary}
                         style={styles.iconStyle}
                       />
                       <TextInput
                         ref={emailRef}
                         style={styles.input}
                         placeholder="E-mail ou @username"
-                        placeholderTextColor="#978d9d"
+                        placeholderTextColor={theme.colors.secondary}
                         value={email}
                         onChangeText={setEmail}
                         autoCapitalize="none"
@@ -263,12 +258,12 @@ export default function LoginScreen({ navigation }) {
                       style={[styles.inputWrapper, focusedField === 'login-pass' && styles.inputWrapperFocused]}
                       onPress={() => passwordRef.current?.focus()}
                     >
-                      <MaterialCommunityIcons name="lock-outline" size={20} color={focusedField === 'login-pass' ? '#ddb7ff' : '#978d9d'} style={styles.iconStyle} />
+                      <MaterialCommunityIcons name="lock-outline" size={20} color={focusedField === 'login-pass' ? theme.colors.accent : theme.colors.secondary} style={styles.iconStyle} />
                       <TextInput
                         ref={passwordRef}
                         style={styles.input}
                         placeholder="Senha"
-                        placeholderTextColor="#978d9d"
+                        placeholderTextColor={theme.colors.secondary}
                         secureTextEntry={!showPass}
                         value={password}
                         onChangeText={setPassword}
@@ -279,16 +274,15 @@ export default function LoginScreen({ navigation }) {
                         onSubmitEditing={handleLogin}
                       />
                       <TouchableOpacity onPress={() => setShowPass(!showPass)} style={{ padding: 8 }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                        <MaterialCommunityIcons name={showPass ? "eye-off-outline" : "eye-outline"} size={20} color="#978d9d" />
+                        <MaterialCommunityIcons name={showPass ? "eye-off-outline" : "eye-outline"} size={20} color={theme.colors.secondary} />
                       </TouchableOpacity>
                     </Pressable>
-
                     <TouchableOpacity onPress={handleForgotPassword} style={{ alignSelf: 'flex-end', paddingVertical: 4 }}>
                       <Text style={styles.forgotText}>Esqueceu sua senha?</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity style={styles.mainBtn} onPress={handleLogin} disabled={loading}>
-                      {loading ? <ActivityIndicator color="#4a0080" /> : <Text style={styles.btnText}>ENTRAR</Text>}
+                      {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>ENTRAR</Text>}
                     </TouchableOpacity>
 
                     <View style={styles.dividerRow}>
@@ -298,7 +292,7 @@ export default function LoginScreen({ navigation }) {
                     </View>
 
                     <TouchableOpacity style={styles.googleBtn} onPress={handleGoogleLogin} disabled={loading}>
-                      <MaterialCommunityIcons name="google" size={20} color="#e5e2e1" />
+                      <MaterialCommunityIcons name="google" size={20} color={theme.colors.purple} />
                       <Text style={styles.googleBtnText}>Continuar com Google</Text>
                     </TouchableOpacity>
                   </View>
@@ -308,12 +302,12 @@ export default function LoginScreen({ navigation }) {
                       style={[styles.inputWrapper, focusedField === 'reg-nome' && styles.inputWrapperFocused]}
                       onPress={() => regNomeRef.current?.focus()}
                     >
-                      <MaterialCommunityIcons name="account-outline" size={20} color={focusedField === 'reg-nome' ? '#ddb7ff' : '#978d9d'} style={styles.iconStyle} />
+                      <MaterialCommunityIcons name="account-outline" size={20} color={focusedField === 'reg-nome' ? theme.colors.accent : theme.colors.secondary} style={styles.iconStyle} />
                       <TextInput
                         ref={regNomeRef}
                         style={styles.input}
                         placeholder="Nome Completo"
-                        placeholderTextColor="#978d9d"
+                        placeholderTextColor={theme.colors.secondary}
                         value={nome}
                         onChangeText={setNome}
                         autoComplete="name"
@@ -328,12 +322,12 @@ export default function LoginScreen({ navigation }) {
                       style={[styles.inputWrapper, focusedField === 'reg-user' && styles.inputWrapperFocused]}
                       onPress={() => regUsernameRef.current?.focus()}
                     >
-                      <MaterialCommunityIcons name="at" size={20} color={focusedField === 'reg-user' ? '#ddb7ff' : '#978d9d'} style={styles.iconStyle} />
+                      <MaterialCommunityIcons name="at" size={20} color={focusedField === 'reg-user' ? theme.colors.accent : theme.colors.secondary} style={styles.iconStyle} />
                       <TextInput
                         ref={regUsernameRef}
                         style={styles.input}
                         placeholder="Username"
-                        placeholderTextColor="#978d9d"
+                        placeholderTextColor={theme.colors.secondary}
                         value={username}
                         onChangeText={(t) => setUsername(t.replace(/[^a-zA-Z0-9._]/g, ''))}
                         autoCapitalize="none"
@@ -350,12 +344,12 @@ export default function LoginScreen({ navigation }) {
                       style={[styles.inputWrapper, focusedField === 'reg-email' && styles.inputWrapperFocused]}
                       onPress={() => regEmailRef.current?.focus()}
                     >
-                      <MaterialCommunityIcons name="email-outline" size={20} color={focusedField === 'reg-email' ? '#ddb7ff' : '#978d9d'} style={styles.iconStyle} />
+                      <MaterialCommunityIcons name="email-outline" size={20} color={focusedField === 'reg-email' ? theme.colors.accent : theme.colors.secondary} style={styles.iconStyle} />
                       <TextInput
                         ref={regEmailRef}
                         style={styles.input}
                         placeholder="E-mail"
-                        placeholderTextColor="#978d9d"
+                        placeholderTextColor={theme.colors.secondary}
                         value={email}
                         onChangeText={setEmail}
                         autoCapitalize="none"
@@ -373,12 +367,12 @@ export default function LoginScreen({ navigation }) {
                       style={[styles.inputWrapper, focusedField === 'reg-pass' && styles.inputWrapperFocused]}
                       onPress={() => regPasswordRef.current?.focus()}
                     >
-                      <MaterialCommunityIcons name="lock-outline" size={20} color={focusedField === 'reg-pass' ? '#ddb7ff' : '#978d9d'} style={styles.iconStyle} />
+                      <MaterialCommunityIcons name="lock-outline" size={20} color={focusedField === 'reg-pass' ? theme.colors.accent : theme.colors.secondary} style={styles.iconStyle} />
                       <TextInput
                         ref={regPasswordRef}
                         style={styles.input}
                         placeholder="Senha"
-                        placeholderTextColor="#978d9d"
+                        placeholderTextColor={theme.colors.secondary}
                         secureTextEntry={!showPass}
                         value={password}
                         onChangeText={setPassword}
@@ -389,12 +383,12 @@ export default function LoginScreen({ navigation }) {
                         onSubmitEditing={handleRegister}
                       />
                       <TouchableOpacity onPress={() => setShowPass(!showPass)} style={{ padding: 8 }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                        <MaterialCommunityIcons name={showPass ? "eye-off-outline" : "eye-outline"} size={20} color="#978d9d" />
+                        <MaterialCommunityIcons name={showPass ? "eye-off-outline" : "eye-outline"} size={20} color={theme.colors.secondary} />
                       </TouchableOpacity>
                     </Pressable>
 
-                    <TouchableOpacity style={[styles.mainBtn, { backgroundColor: '#ba7ef4' }]} onPress={handleRegister} disabled={loading}>
-                      {loading ? <ActivityIndicator color="#fff" /> : <Text style={[styles.btnText, { color: '#fff' }]}>CRIAR CONTA</Text>}
+                    <TouchableOpacity style={styles.mainBtn} onPress={handleRegister} disabled={loading}>
+                      {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>CRIAR CONTA</Text>}
                     </TouchableOpacity>
                   </View>
                 )}
@@ -415,7 +409,7 @@ export default function LoginScreen({ navigation }) {
 
         {showLoader && (
           <Animated.View style={[styles.loaderOverlay, { opacity: loaderOpacity }]}>
-            <ActivityIndicator size="large" color="#ddb7ff" />
+            <ActivityIndicator size="large" color={theme.colors.accent} />
           </Animated.View>
         )}
       </View>
@@ -424,12 +418,12 @@ export default function LoginScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a050f', alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
     width: '100%',
     maxWidth: 480,
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.paper,
     position: 'relative',
     overflow: 'hidden',
   },
@@ -454,15 +448,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 15,
   },
-  logoImage: {
-    width: 160,
-    height: 120,
-  },
   card: {
-    backgroundColor: '#160d22',
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.colors.card,
+    borderColor: theme.colors.line,
     borderWidth: 1,
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 20,
     width: '100%',
     maxWidth: 400,
@@ -478,17 +468,17 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#160d22',
+    backgroundColor: theme.colors.card,
     borderRadius: 12,
     paddingHorizontal: 14,
     height: 52,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: theme.colors.line,
     cursor: 'text',
   },
   inputWrapperFocused: {
-    borderColor: 'rgba(221, 183, 255, 0.65)',
+    borderColor: theme.colors.accent,
   },
   iconStyle: {
     marginRight: 10,
@@ -497,20 +487,20 @@ const styles = StyleSheet.create({
     flex: 1,
     height: '100%',
     paddingVertical: 0,
-    color: '#e5e2e1',
+    color: theme.colors.ink,
     fontSize: 16,
     backgroundColor: 'transparent',
     outlineStyle: 'none',
   },
   forgotText: {
-    color: '#978d9d',
+    color: theme.colors.accent,
     fontSize: 13,
     textAlign: 'right',
     marginBottom: 15,
     textDecorationLine: 'underline',
   },
   mainBtn: {
-    backgroundColor: '#ddb7ff',
+    backgroundColor: theme.colors.purple,
     height: 50,
     borderRadius: 12,
     justifyContent: 'center',
@@ -518,7 +508,7 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   btnText: {
-    color: '#4a0080',
+    color: '#fff',
     fontWeight: 'bold',
     fontSize: 15,
     letterSpacing: 1,
@@ -528,11 +518,11 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   toggleText: {
-    color: '#978d9d',
+    color: theme.colors.secondary,
     fontSize: 14,
   },
   toggleBold: {
-    color: '#ddb7ff',
+    color: theme.colors.accent,
     fontWeight: 'bold',
   },
   dividerRow: {
@@ -543,10 +533,10 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: theme.colors.line,
   },
   dividerLabel: {
-    color: '#978d9d',
+    color: theme.colors.secondary,
     fontSize: 12,
     marginHorizontal: 12,
   },
@@ -554,15 +544,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.card,
     height: 50,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: theme.colors.line,
     gap: 10,
   },
   googleBtnText: {
-    color: '#e5e2e1',
+    color: theme.colors.ink,
     fontWeight: '600',
     fontSize: 14,
   },
