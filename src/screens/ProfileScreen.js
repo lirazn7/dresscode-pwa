@@ -5,7 +5,6 @@ import {
   KeyboardAvoidingView, Alert, RefreshControl, ScrollView, Pressable, Linking, Share
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import { encodeUriToBase64DataUrl } from '../utils/imageHelper';
 import { db } from '../database/firebase';
@@ -16,6 +15,8 @@ import { toggleFollow, deletePost } from '../services/postService';
 import { sanitizeUsernameInput, saveUserProfileChanges } from '../services/userService';
 import { useAuth } from '../contexts/AuthContext';
 import BottomNav from '../components/BottomNav';
+import DressCodeLogo from '../components/DressCodeLogo';
+import theme from '../theme';
 import CommentsModal from '../components/CommentsModal';
 
 const STYLE_OPTIONS = [
@@ -28,6 +29,20 @@ const STYLE_OPTIONS = [
   'Y2K',
   'All Black',
 ];
+
+// Data do look no formato curto, quando o post tem createdAt
+// (Timestamp do Firestore, Date ou número). Retorna '' se não houver.
+const formatPostDate = (createdAt) => {
+  try {
+    let d = null;
+    if (!createdAt) return '';
+    if (typeof createdAt.toDate === 'function') d = createdAt.toDate();
+    else if (createdAt.seconds) d = new Date(createdAt.seconds * 1000);
+    else d = new Date(createdAt);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+  } catch (_) { return ''; }
+};
 
 export default function ProfileScreen({ route, navigation }) {
   const { user: authUser, refreshUser, updateUserSession } = useAuth();
@@ -348,30 +363,28 @@ export default function ProfileScreen({ route, navigation }) {
 
   const renderProfileHeader = () => (
     <View style={styles.headerArea}>
-      <View style={styles.avatarWrapper}>
-        <LinearGradient colors={['#ba7ef4', '#4b0082']} style={styles.avatarGradient}>
-          <TouchableOpacity
-            style={styles.avatarInner}
-            onPress={handleUpdateAvatar}
-            activeOpacity={isMyProfile ? 0.75 : 1}
-          >
-            {uploadingAvatar ? (
-              <ActivityIndicator color="#ba7ef4" style={{ flex: 1 }} />
-            ) : avatarUrl ? (
-              <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
-            ) : (
-              <View style={styles.avatarFallback}>
-                <MaterialCommunityIcons name="account" size={50} color="#ba7ef4" />
-              </View>
-            )}
-
-            {isMyProfile && !uploadingAvatar && (
-              <View style={styles.editAvatarBadge}>
-                <MaterialCommunityIcons name="camera-plus" size={14} color="#fff" />
-              </View>
-            )}
-          </TouchableOpacity>
-        </LinearGradient>
+      <DressCodeLogo size={56} color="#fff" />
+      <View style={styles.avatarRow}>
+        <TouchableOpacity
+          style={styles.avatarSquare}
+          onPress={handleUpdateAvatar}
+          activeOpacity={isMyProfile ? 0.75 : 1}
+        >
+          {uploadingAvatar ? (
+            <ActivityIndicator color={theme.colors.accentSoft} style={{ flex: 1 }} />
+          ) : avatarUrl ? (
+            <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
+          ) : (
+            <View style={styles.avatarFallback}>
+              <MaterialCommunityIcons name="account" size={28} color={theme.colors.accentSoft} />
+            </View>
+          )}
+          {isMyProfile && !uploadingAvatar && (
+            <View style={styles.editAvatarBadge}>
+              <MaterialCommunityIcons name="camera-plus" size={14} color="#fff" />
+            </View>
+          )}
+        </TouchableOpacity>
       </View>
 
       <Text style={styles.profileName}>{displayName}</Text>
@@ -412,19 +425,25 @@ export default function ProfileScreen({ route, navigation }) {
         </TouchableOpacity>
       ) : null}
 
-      <View style={styles.statsContainer}>
-        <View style={styles.statItem}>
+      <View style={styles.statsRow}>
+        <Text style={styles.statsLine}>
           <Text style={styles.statNum}>{stats.posts}</Text>
-          <Text style={styles.statLab}>LOOKS</Text>
-        </View>
-        <TouchableOpacity style={styles.statItem} onPress={() => openFollowList('followers')}>
+          <Text style={styles.statLab}> looks</Text>
+          {'  ·  '}
           <Text style={styles.statNum}>{stats.followers}</Text>
-          <Text style={styles.statLab}>SEGUIDORES</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.statItem} onPress={() => openFollowList('following')}>
+          <Text style={styles.statLab}> seguidores</Text>
+          {'  ·  '}
           <Text style={styles.statNum}>{stats.following}</Text>
-          <Text style={styles.statLab}>SEGUINDO</Text>
-        </TouchableOpacity>
+          <Text style={styles.statLab}> seguindo</Text>
+        </Text>
+        <View style={styles.statsLinks}>
+          <TouchableOpacity onPress={() => openFollowList('followers')}>
+            <Text style={styles.statsLink}>Ver seguidores</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => openFollowList('following')}>
+            <Text style={styles.statsLink}>Ver seguindo</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {isMyProfile ? (
@@ -516,7 +535,7 @@ export default function ProfileScreen({ route, navigation }) {
             ref={listRef}
             style={styles.gridList}
             data={userPosts}
-            numColumns={2}
+            numColumns={1}
             keyExtractor={(item) => item.id}
             showsVerticalScrollIndicator={false}
             ListHeaderComponent={renderProfileHeader}
@@ -534,24 +553,56 @@ export default function ProfileScreen({ route, navigation }) {
               <RefreshControl refreshing={refreshing} onRefresh={handlePullToRefresh} tintColor="#ba7ef4" />
             }
             contentContainerStyle={styles.listContent}
-            columnWrapperStyle={styles.columnStyle}
             renderItem={({ item, index }) => (
+              index === 0 ? (
+                <TouchableOpacity
+                  style={styles.postFeatured}
+                  onPress={() => setSelectedPost(item)}
+                  activeOpacity={0.88}
+                >
+                  <Image source={{ uri: item.imageuri }} style={styles.postFeaturedImg} resizeMode="cover" />
+                  <View style={styles.postArchiveInfo}>
+                    {item.legenda ? (
+                      <Text style={styles.postArchiveCaption} numberOfLines={2}>{item.legenda}</Text>
+                    ) : (
+                      <Text style={styles.postArchiveCaption}>Look de @{displayUsername}</Text>
+                    )}
+                    <View style={styles.postArchiveMeta}>
+                      {item.marcas ? (
+                        <Text style={styles.postTag} numberOfLines={1}>{item.marcas}</Text>
+                      ) : null}
+                      <Text style={styles.postArchiveLikes}>{item.likes_count || 0} {item.likes_count === 1 ? 'amei' : 'amaram'}</Text>
+                      {formatPostDate(item.createdAt) ? (
+                        <Text style={styles.postArchiveDate}>{formatPostDate(item.createdAt)}</Text>
+                      ) : null}
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              ) : (
               <TouchableOpacity
-                style={[styles.postCard, { width: columnWidth, marginTop: index % 2 !== 0 ? 22 : 0 }]}
+                style={styles.postCard}
                 onPress={() => setSelectedPost(item)}
                 activeOpacity={0.88}
               >
                 <Image source={{ uri: item.imageuri }} style={styles.gridImg} resizeMode="cover" />
-                <LinearGradient colors={['transparent', 'rgba(10,5,15,0.85)']} style={styles.postOverlay}>
-                  <View style={styles.postOverlayStats}>
-                    <MaterialCommunityIcons name="heart" size={13} color="#ddb7ff" />
-                    <Text style={styles.postOverlayCount}>{item.likes_count || 0}</Text>
+                <View style={styles.postArchiveInfo}>
+                  {item.legenda ? (
+                    <Text style={styles.postArchiveCaption} numberOfLines={2}>{item.legenda}</Text>
+                  ) : (
+                    <Text style={styles.postArchiveCaption}>Look de @{displayUsername}</Text>
+                  )}
+                  <View style={styles.postArchiveMeta}>
+                    {item.marcas ? (
+                      <Text style={styles.postTag} numberOfLines={1}>{item.marcas}</Text>
+                    ) : null}
+                    <Text style={styles.postArchiveLikes}>{item.likes_count || 0} {item.likes_count === 1 ? 'amei' : 'amaram'}</Text>
+                    {formatPostDate(item.createdAt) ? (
+                      <Text style={styles.postArchiveDate}>{formatPostDate(item.createdAt)}</Text>
+                    ) : null}
                   </View>
-                  {item.marcas ? (
-                    <Text style={styles.postTag} numberOfLines={1}>{item.marcas}</Text>
-                  ) : null}
-                </LinearGradient>
+                </View>
               </TouchableOpacity>
+              )
             )}
           />
         )}
@@ -745,7 +796,7 @@ export default function ProfileScreen({ route, navigation }) {
                   <View style={styles.postDetailBody}>
                     <View style={styles.postDetailLikes}>
                       <MaterialCommunityIcons name="heart" size={20} color="#ddb7ff" />
-                      <Text style={styles.postDetailLikesText}>{selectedPost.likes_count || 0} curtidas</Text>
+                      <Text style={styles.postDetailLikesText}>{selectedPost.likes_count || 0} {selectedPost.likes_count === 1 ? 'amei' : 'amaram'}</Text>
                       <TouchableOpacity
                         style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 14, paddingVertical: 2 }}
                         onPress={() => {
@@ -863,7 +914,7 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     maxWidth: 480,
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.lilacBg,
     position: 'relative',
     overflow: 'hidden',
   },
@@ -876,8 +927,8 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     width: '100%',
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.05)',
-    backgroundColor: '#131313',
+    borderBottomColor: theme.colors.lineDark,
+    backgroundColor: theme.colors.purple,
   },
   iconBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', cursor: 'pointer' },
   settingsBtn: {
@@ -891,19 +942,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     cursor: 'pointer',
   },
-  topLogo: { color: '#e5e2e1', fontSize: 16, fontWeight: '700', letterSpacing: 0.4 },
+  topLogo: { color: '#fff', fontSize: 16, fontWeight: '700', letterSpacing: 0.4 },
   gridList: { flex: 1, width: '100%' },
-  headerArea: { alignItems: 'center', paddingTop: 22, paddingBottom: 6 },
-  avatarWrapper: { marginBottom: 14 },
-  avatarGradient: { width: 108, height: 108, borderRadius: 54, justifyContent: 'center', alignItems: 'center' },
-  avatarInner: {
-    width: 102,
-    height: 102,
-    borderRadius: 51,
-    borderWidth: 3,
-    borderColor: '#131313',
+  headerArea: { alignItems: 'center', paddingTop: 24, paddingBottom: 20, paddingHorizontal: 20, backgroundColor: theme.colors.purple },
+  avatarRow: { marginTop: 16, marginBottom: 12 },
+  avatarSquare: {
+    width: 72,
+    height: 72,
+    borderRadius: 8,
     overflow: 'hidden',
-    backgroundColor: '#160d22',
+    backgroundColor: 'rgba(255,255,255,0.12)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -919,8 +967,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(221,183,255,0.35)',
   },
-  profileName: { color: '#e5e2e1', fontSize: 22, fontWeight: 'bold' },
-  profileHandle: { color: '#ba7ef4', fontSize: 14, letterSpacing: 0.6, marginTop: 2, marginBottom: 8 },
+  profileName: { color: '#fff', fontSize: 22, fontWeight: 'bold' },
+  profileHandle: { color: theme.colors.accentSoft, fontSize: 14, letterSpacing: 0.6, marginTop: 2, marginBottom: 8 },
   metaBadgesRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginBottom: 10, paddingHorizontal: 24 },
   styleBadge: {
     flexDirection: 'row',
@@ -946,7 +994,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.08)',
   },
   locationBadgeText: { color: '#978d9d', fontSize: 11, fontWeight: '600' },
-  bioDisplay: { color: '#c8c0ce', textAlign: 'center', fontSize: 14, paddingHorizontal: 32, lineHeight: 20 },
+  bioDisplay: { color: '#EDE8FF', textAlign: 'center', fontSize: 14, paddingHorizontal: 16, lineHeight: 20 },
   bioPlaceholder: { color: '#786e80', fontStyle: 'italic' },
   websiteLinkRow: {
     flexDirection: 'row',
@@ -958,32 +1006,24 @@ const styles = StyleSheet.create({
     maxWidth: '85%',
     cursor: 'pointer',
   },
-  websiteLinkText: { color: '#ddb7ff', fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
-  statsContainer: {
-    flexDirection: 'row',
-    width: '88%',
-    justifyContent: 'space-around',
-    marginVertical: 18,
-    paddingVertical: 14,
-    backgroundColor: '#160d22',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: 'rgba(221,183,255,0.08)',
-  },
-  statItem: { alignItems: 'center', paddingHorizontal: 10 },
-  statNum: { color: '#e5e2e1', fontSize: 19, fontWeight: 'bold' },
-  statLab: { color: '#978d9d', fontSize: 10, letterSpacing: 1.8, marginTop: 4 },
+  websiteLinkText: { color: '#fff', fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
+  statsRow: { width: '100%', alignItems: 'center', marginTop: 18 },
+  statsLine: { color: '#fff', fontSize: 14, textAlign: 'center' },
+  statsLinks: { flexDirection: 'row', gap: 16, marginTop: 8 },
+  statsLink: { color: theme.colors.accentSoft, fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
+  statNum: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+  statLab: { color: theme.colors.accentSoft, fontSize: 12, fontWeight: '600' },
   myActionsRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   editActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ddb7ff',
+    backgroundColor: '#fff',
     paddingHorizontal: 22,
     paddingVertical: 10,
     borderRadius: 25,
     cursor: 'pointer',
   },
-  editActionPrimaryText: { color: '#160d22', fontSize: 13, fontWeight: 'bold', marginLeft: 7 },
+  editActionPrimaryText: { color: theme.colors.purple, fontSize: 13, fontWeight: 'bold', marginLeft: 7 },
   secondaryActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -999,7 +1039,7 @@ const styles = StyleSheet.create({
   followActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ba7ef4',
+    backgroundColor: '#fff',
     paddingHorizontal: 28,
     paddingVertical: 10,
     borderRadius: 25,
@@ -1007,7 +1047,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     cursor: 'pointer',
   },
-  followActionText: { color: '#160d22', fontSize: 13, fontWeight: 'bold', marginLeft: 8 },
+  followActionText: { color: theme.colors.purple, fontSize: 13, fontWeight: 'bold', marginLeft: 8 },
   followingActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1025,32 +1065,38 @@ const styles = StyleSheet.create({
   emptyState: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 40 },
   emptyStateText: { color: '#978d9d', fontSize: 13, marginTop: 12, textAlign: 'center', lineHeight: 20 },
   sectionDivider: { flexDirection: 'row', alignItems: 'center', width: '100%', paddingHorizontal: 20, marginTop: 22, marginBottom: 14 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.08)' },
-  dividerText: { color: '#978d9d', fontSize: 10, letterSpacing: 3, marginHorizontal: 15 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: theme.colors.line },
+  dividerText: { color: theme.colors.accent, fontSize: 10, letterSpacing: 3, marginHorizontal: 15, fontWeight: '700' },
   listContent: { paddingBottom: 115 },
-  columnStyle: { paddingHorizontal: 15, justifyContent: 'space-between', marginBottom: 14 },
   postCard: {
-    borderRadius: 16,
+    flexDirection: 'row',
+    backgroundColor: '#fff',
+    borderRadius: theme.radius.md,
     overflow: 'hidden',
-    backgroundColor: '#160d22',
     borderWidth: 1,
-    borderColor: 'rgba(221,183,255,0.08)',
+    borderColor: theme.colors.line,
+    marginHorizontal: 16,
+    marginBottom: 12,
     cursor: 'pointer',
   },
-  gridImg: { width: '100%', height: 240 },
-  postOverlay: {
-    position: 'absolute',
-    bottom: 0,
-    width: '100%',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  postFeatured: {
+    backgroundColor: '#fff',
+    borderRadius: theme.radius.md,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+    marginHorizontal: 16,
+    marginBottom: 12,
+    cursor: 'pointer',
   },
-  postOverlayStats: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  postOverlayCount: { color: '#e5e2e1', fontSize: 11, fontWeight: '700' },
-  postTag: { color: '#ddb7ff', fontSize: 10, fontWeight: 'bold', maxWidth: '65%' },
+  postFeaturedImg: { width: '100%', height: 320 },
+  gridImg: { width: 96, height: 96 },
+  postArchiveInfo: { flex: 1, padding: 12, justifyContent: 'center' },
+  postArchiveCaption: { color: theme.colors.ink, fontSize: 14, fontWeight: '600', lineHeight: 19 },
+  postArchiveMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 6 },
+  postArchiveLikes: { color: theme.colors.accent, fontSize: 12, fontWeight: '700' },
+  postArchiveDate: { color: theme.colors.muted, fontSize: 12 },
+  postTag: { color: theme.colors.accent, fontSize: 11, fontWeight: 'bold', maxWidth: '65%' },
 
   // MODAL EDITAR PERFIL (BOTTOM SHEET)
   editModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'flex-end', alignItems: 'center' },
