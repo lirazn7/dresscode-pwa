@@ -9,6 +9,11 @@ export const colors = {
   // Fundo claro da Vitrine (mockup aprovado)
   lilacBg: '#F1ECFF',
   card: '#FFFFFF',
+  // Papel do Perfil (mockup aprovado) — o lilás fica só na Vitrine
+  paper: '#FAF9F7',
+  // Texto sobre roxo (herói do Perfil)
+  onPurpleMuted: '#CFC6FF',
+  onPurpleBio: '#EDE9FF',
   // Texto
   ink: '#1C1917',
   text: '#E5E2E1',
