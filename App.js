@@ -90,8 +90,8 @@ function Routes() {
 
   if (loadingContext) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0a050f' }}>
-        <ActivityIndicator size="large" color="#ed85ff" />
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FAF9F7' }}>
+        <ActivityIndicator size="large" color="#6C4FE0" />
       </View>
     );
   }
@@ -132,10 +132,10 @@ export default function App() {
       input:-webkit-autofill:hover,
       input:-webkit-autofill:focus,
       input:-webkit-autofill:active {
-        -webkit-box-shadow: 0 0 0 1000px #160d22 inset !important;
-        box-shadow: 0 0 0 1000px #160d22 inset !important;
-        -webkit-text-fill-color: #e5e2e1 !important;
-        caret-color: #ddb7ff !important;
+        -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+        box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+        -webkit-text-fill-color: #1C1917 !important;
+        caret-color: #6C4FE0 !important;
         transition: background-color 600000s ease-in-out 0s;
       }
     `;
