@@ -6,6 +6,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { db } from '../database/firebase';
 import { collection, getDocs, doc, deleteDoc } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
+import theme from '../theme';
 
 export default function AdminScreen({ navigation }) {
   const { user } = useAuth();
@@ -116,7 +117,7 @@ export default function AdminScreen({ navigation }) {
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Painel do Administrador</Text>
           <TouchableOpacity onPress={fetchUsers}>
-            <MaterialCommunityIcons name="refresh" size={26} color="#ed85ff" />
+            <MaterialCommunityIcons name="refresh" size={26} color={theme.colors.lilac} />
           </TouchableOpacity>
         </View>
 
@@ -125,7 +126,7 @@ export default function AdminScreen({ navigation }) {
         </View>
 
         {loading ? (
-          <ActivityIndicator size="large" color="#ed85ff" style={{ marginTop: 50 }} />
+          <ActivityIndicator size="large" color={theme.colors.accent} style={{ marginTop: 50 }} />
         ) : (
           <FlatList
             data={users}
@@ -141,36 +142,38 @@ export default function AdminScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a050f', alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
     width: '100%',
     maxWidth: 480,
-    backgroundColor: '#1a011b',
+    backgroundColor: theme.colors.paper,
     position: 'relative',
     overflow: 'hidden',
   },
   deniedContainer: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 30 },
-  deniedText: { color: '#ffffffcc', fontSize: 15, textAlign: 'center', marginTop: 15, marginBottom: 25 },
-  deniedBtn: { backgroundColor: '#350238', paddingHorizontal: 25, paddingVertical: 12, borderRadius: 12 },
-  deniedBtnText: { color: '#ed85ff', fontWeight: 'bold' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 18 : 50, paddingBottom: 18, backgroundColor: '#350238' },
+  deniedText: { color: theme.colors.secondary, fontSize: 15, textAlign: 'center', marginTop: 15, marginBottom: 25 },
+  deniedBtn: { backgroundColor: theme.colors.purple, paddingHorizontal: 25, paddingVertical: 12, borderRadius: 12 },
+  deniedBtnText: { color: '#fff', fontWeight: 'bold' },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 18 : 50, paddingBottom: 18, backgroundColor: theme.colors.purple },
   headerTitle: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
-  statsBar: { backgroundColor: '#ed85ff', padding: 10, alignItems: 'center' },
-  statsText: { color: '#1a011b', fontWeight: 'bold' },
+  statsBar: { backgroundColor: theme.colors.lilacBg, padding: 10, alignItems: 'center' },
+  statsText: { color: theme.colors.purple, fontWeight: 'bold' },
   list: { padding: 15 },
-  userCard: { 
-    flexDirection: 'row', 
-    backgroundColor: '#ffffff10', 
-    padding: 15, 
-    borderRadius: 12, 
-    marginBottom: 10, 
+  userCard: {
+    flexDirection: 'row',
+    backgroundColor: theme.colors.card,
+    padding: 15,
+    borderRadius: 16,
+    marginBottom: 10,
     alignItems: 'center',
-    justifyContent: 'space-between'
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: theme.colors.line,
   },
   userInfo: { flex: 1 },
-  userName: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
-  userSub: { color: '#ffffff80', fontSize: 13 },
-  userId: { color: '#ed85ff', fontSize: 11, marginTop: 4 },
-  empty: { color: '#ffffff60', textAlign: 'center', marginTop: 50 }
+  userName: { color: theme.colors.ink, fontSize: 16, fontWeight: 'bold' },
+  userSub: { color: theme.colors.secondary, fontSize: 13 },
+  userId: { color: theme.colors.accent, fontSize: 11, marginTop: 4 },
+  empty: { color: theme.colors.secondary, textAlign: 'center', marginTop: 50 }
 });
