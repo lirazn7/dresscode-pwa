@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { 
   View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, 
-  Dimensions, StatusBar, Platform, ActivityIndicator 
+  Dimensions, StatusBar, ActivityIndicator 
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import BottomNav from '../components/BottomNav';
+import theme from '../theme';
 
 // ── INFRAESTRUTURA DO GOOGLE CLOUD ─────────────────────────────────────────
 import { db } from '../database/firebase';
@@ -64,23 +64,17 @@ export default function ClosetMainScreen({ navigation }) {
       
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         
-        {/* HEADER IMERSIVO */}
+        {/* HEADER — papel, título roxo, sem imagem/gradiente */}
         <View style={styles.headerHero}>
-          <Image 
-            source={{ uri: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?q=80&w=1000' }} 
-            style={styles.heroImg} 
-            blurRadius={3}
-          />
-          <LinearGradient colors={['transparent', '#131313']} style={styles.heroGradient} />
           <View style={styles.heroTextContainer}>
             <Text style={styles.heroTitle}>Meu Closet</Text>
             <Text style={styles.heroSubtitle}>Curadoria Pessoal</Text>
           </View>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.addBtnFloating}
             onPress={() => navigation.navigate('ClosetScreen')} // Atalho dinâmico para gerenciar/criar novas abas
           >
-            <MaterialCommunityIcons name="plus" size={30} color="#160d22" />
+            <MaterialCommunityIcons name="plus" size={30} color="#fff" />
           </TouchableOpacity>
         </View>
 
@@ -92,7 +86,7 @@ export default function ClosetMainScreen({ navigation }) {
         </View>
 
         {loading ? (
-          <ActivityIndicator size="large" color="#ba7ef4" style={{ marginTop: 30 }} />
+          <ActivityIndicator size="large" color={theme.colors.accent} style={{ marginTop: 30 }} />
         ) : (
           <View style={styles.gridContainer}>
             {categories.map((cat) => (
@@ -109,7 +103,7 @@ export default function ClosetMainScreen({ navigation }) {
                     </Text>
                     <Text style={styles.catCount}>Ver Coleção</Text>
                   </View>
-                  <MaterialCommunityIcons name="chevron-right" size={20} color="#ddb7ff" />
+                  <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.accent} />
                 </View>
               </TouchableOpacity>
             ))}
@@ -128,7 +122,7 @@ export default function ClosetMainScreen({ navigation }) {
                     <Text style={styles.catName}>Peças Individuais</Text>
                     <Text style={styles.catCount}>Explore seu inventário completo por estações</Text>
                  </View>
-                 <MaterialCommunityIcons name="arrow-right" size={24} color="#ddb7ff" />
+                 <MaterialCommunityIcons name="arrow-right" size={24} color={theme.colors.accent} />
               </View>
             </TouchableOpacity>
           </View>
@@ -142,28 +136,26 @@ export default function ClosetMainScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  outerContainer: { flex: 1, backgroundColor: '#0a050f', alignItems: 'center', justifyContent: 'center' },
-  container: { flex: 1, width: '100%', maxWidth: 480, backgroundColor: '#131313', position: 'relative', overflow: 'hidden' },
+  outerContainer: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, width: '100%', maxWidth: 480, backgroundColor: theme.colors.paper, position: 'relative', overflow: 'hidden' },
   scrollContent: { paddingBottom: 100 },
-  headerHero: { width: '100%', height: 300, justifyContent: 'flex-end' },
-  heroImg: { ...StyleSheet.absoluteFillObject, opacity: 0.5 },
-  heroGradient: { ...StyleSheet.absoluteFillObject },
-  heroTextContainer: { padding: 30 },
-  heroTitle: { color: '#ddb7ff', fontSize: 42, fontWeight: 'bold', fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif' },
-  heroSubtitle: { color: '#978d9d', fontSize: 18 },
-  addBtnFloating: { position: 'absolute', bottom: 30, right: 30, backgroundColor: '#ba7ef4', width: 56, height: 56, borderRadius: 28, justifyContent: 'center', alignItems: 'center', elevation: 10, zIndex: 10 },
+  headerHero: { width: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingTop: 24 },
+  heroTextContainer: { padding: 30, paddingBottom: 8, flex: 1 },
+  heroTitle: { color: theme.colors.purple, fontSize: 32, fontWeight: 'bold' },
+  heroSubtitle: { color: theme.colors.secondary, fontSize: 16, marginTop: 4 },
+  addBtnFloating: { backgroundColor: theme.colors.purple, width: 56, height: 56, borderRadius: 28, justifyContent: 'center', alignItems: 'center', marginRight: 30, marginBottom: 8 },
   
   sectionHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginVertical: 30 },
-  divider: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
-  sectionTitle: { color: '#978d9d', fontSize: 12, letterSpacing: 3, marginHorizontal: 15 },
+  divider: { flex: 1, height: 1, backgroundColor: theme.colors.line },
+  sectionTitle: { color: theme.colors.secondary, fontSize: 12, letterSpacing: 3, marginHorizontal: 15 },
 
   gridContainer: { paddingHorizontal: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  categoryCard: { width: (APP_WIDTH - 55) / 2, height: 240, borderRadius: 20, overflow: 'hidden', marginBottom: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)', backgroundColor: '#160d22' },
-  catImg: { ...StyleSheet.absoluteFillObject, opacity: 0.6 },
-  glassInfo: { position: 'absolute', bottom: 10, left: 10, right: 10, backgroundColor: 'rgba(20, 20, 20, 0.85)', borderRadius: 15, padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  catName: { color: '#ddb7ff', fontWeight: 'bold', fontSize: 14 },
-  catCount: { color: '#978d9d', fontSize: 11, marginTop: 2 },
+  categoryCard: { width: (APP_WIDTH - 55) / 2, height: 240, borderRadius: 16, overflow: 'hidden', marginBottom: 15, borderWidth: 1, borderColor: theme.colors.line, backgroundColor: theme.colors.card },
+  catImg: { ...StyleSheet.absoluteFillObject, opacity: 0.85 },
+  glassInfo: { position: 'absolute', bottom: 10, left: 10, right: 10, backgroundColor: theme.colors.card, borderRadius: 12, padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: theme.colors.line },
+  catName: { color: theme.colors.ink, fontWeight: 'bold', fontSize: 14 },
+  catCount: { color: theme.colors.secondary, fontSize: 11, marginTop: 2 },
   
-  wideCard: { width: '100%', height: 150, borderRadius: 20, overflow: 'hidden', marginTop: 10, backgroundColor: '#160d22' },
-  glassInfoWide: { position: 'absolute', bottom: 15, left: 15, right: 15, backgroundColor: 'rgba(20, 20, 20, 0.85)', borderRadius: 15, padding: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }
+  wideCard: { width: '100%', height: 150, borderRadius: 16, overflow: 'hidden', marginTop: 10, backgroundColor: theme.colors.card, borderWidth: 1, borderColor: theme.colors.line },
+  glassInfoWide: { position: 'absolute', bottom: 15, left: 15, right: 15, backgroundColor: theme.colors.card, borderRadius: 12, padding: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: theme.colors.line }
 });
