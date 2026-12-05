@@ -9,6 +9,8 @@ import { collection, getDocs, query, where, orderBy, limit } from 'firebase/fire
 import { useAuth } from '../contexts/AuthContext';
 import { toggleFollow } from '../services/postService';
 import BottomNav from '../components/BottomNav';
+import DressCodeLogo from '../components/DressCodeLogo';
+import theme from '../theme';
 
 export default function SearchScreen({ navigation }) {
   const { user: currentUser } = useAuth();
@@ -136,7 +138,7 @@ export default function SearchScreen({ navigation }) {
             <Image source={{ uri: item.avatar_url }} style={styles.avatarImg} />
           ) : (
             <View style={styles.avatarFallback}>
-              <MaterialCommunityIcons name="account" size={24} color="#ba7ef4" />
+              <MaterialCommunityIcons name="account" size={24} color={theme.colors.accent} />
             </View>
           )}
         </View>
@@ -163,14 +165,17 @@ export default function SearchScreen({ navigation }) {
         <StatusBar barStyle="light-content" />
 
         <View style={styles.header}>
-          <Text style={styles.pageTitle}>EXPLORAR</Text>
+          <View style={styles.topBarBrand}>
+            <DressCodeLogo size={44} color="#fff" />
+            <Text style={styles.pageTitle}>Busca</Text>
+          </View>
           <Pressable style={styles.searchBox} onPress={() => inputRef.current?.focus()}>
-            <MaterialCommunityIcons name="magnify" size={22} color="#ba7ef4" style={styles.searchIcon} />
+            <MaterialCommunityIcons name="magnify" size={22} color={theme.colors.purple} style={styles.searchIcon} />
             <TextInput
               ref={inputRef}
               style={styles.searchInput}
               placeholder="Buscar @username..."
-              placeholderTextColor="#978d9d"
+              placeholderTextColor={theme.colors.secondary}
               value={searchQuery}
               onChangeText={handleSearch}
               autoCapitalize="none"
@@ -179,14 +184,14 @@ export default function SearchScreen({ navigation }) {
             />
             {searchQuery.length > 0 && (
               <TouchableOpacity onPress={() => handleSearch('')} style={{ padding: 4 }}>
-                <MaterialCommunityIcons name="close-circle" size={20} color="#978d9d" />
+                <MaterialCommunityIcons name="close-circle" size={20} color={theme.colors.secondary} />
               </TouchableOpacity>
             )}
           </Pressable>
         </View>
 
         {loading || (!isSearching && loadingSuggestions) ? (
-          <ActivityIndicator size="large" color="#ba7ef4" style={{ marginTop: 48 }} />
+          <ActivityIndicator size="large" color={theme.colors.accent} style={{ marginTop: 48 }} />
         ) : (
           <FlatList
             ref={listRef}
@@ -206,12 +211,12 @@ export default function SearchScreen({ navigation }) {
             ListEmptyComponent={
               isSearching ? (
                 <View style={styles.placeholderState}>
-                  <MaterialCommunityIcons name="account-off-outline" size={52} color="#443a52" />
+                  <MaterialCommunityIcons name="account-off-outline" size={52} color={theme.colors.secondary} />
                   <Text style={styles.emptyText}>Nenhum perfil encontrado para "{searchQuery}".</Text>
                 </View>
               ) : (
                 <View style={styles.placeholderState}>
-                  <MaterialCommunityIcons name="account-search-outline" size={56} color="#443a52" />
+                  <MaterialCommunityIcons name="account-search-outline" size={56} color={theme.colors.secondary} />
                   <Text style={styles.placeholderText}>Digite um @username para encontrar novos estilos.</Text>
                 </View>
               )
@@ -233,12 +238,12 @@ export default function SearchScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a050f', alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
     width: '100%',
     maxWidth: 480,
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.paper,
     position: 'relative',
     overflow: 'hidden',
   },
@@ -247,27 +252,29 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'web' ? 16 : (Platform.OS === 'ios' ? 12 : 34),
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
-    backgroundColor: '#131313',
+    borderBottomColor: theme.colors.lineDark,
+    backgroundColor: theme.colors.purple,
+  },
+  topBarBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
   },
   pageTitle: {
-    color: '#e5e2e1',
-    fontSize: 18,
-    fontWeight: 'bold',
-    fontStyle: 'italic',
-    letterSpacing: 3,
-    textAlign: 'center',
-    marginBottom: 12,
+    color: '#fff',
+    fontSize: 20,
+    fontWeight: '700',
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#160d22',
+    backgroundColor: theme.colors.card,
     height: 48,
     borderRadius: 24,
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.16)',
+    borderColor: theme.colors.line,
     cursor: 'text',
   },
   searchIcon: { marginRight: 10 },
@@ -275,13 +282,13 @@ const styles = StyleSheet.create({
     flex: 1,
     height: '100%',
     paddingVertical: 0,
-    color: '#e5e2e1',
+    color: theme.colors.ink,
     fontSize: 16,
     outlineStyle: 'none',
     backgroundColor: 'transparent',
   },
   sectionLabel: {
-    color: '#978d9d',
+    color: theme.colors.secondary,
     fontSize: 11,
     letterSpacing: 2,
     fontWeight: '700',
@@ -292,30 +299,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 12,
-    backgroundColor: '#160d22',
+    backgroundColor: theme.colors.card,
     padding: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.08)',
+    borderColor: theme.colors.line,
     cursor: 'pointer',
   },
   avatarBorder: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    borderWidth: 1.5,
-    borderColor: '#ba7ef4',
+    borderWidth: 1,
+    borderColor: theme.colors.line,
     overflow: 'hidden',
     marginRight: 14,
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.lilacBg,
   },
   avatarImg: { width: '100%', height: '100%' },
   avatarFallback: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
   userInfo: { flex: 1, paddingRight: 10 },
-  username: { color: '#e5e2e1', fontSize: 15, fontWeight: 'bold' },
-  nome: { color: '#978d9d', fontSize: 13, marginTop: 2 },
+  username: { color: theme.colors.ink, fontSize: 15, fontWeight: 'bold' },
+  nome: { color: theme.colors.secondary, fontSize: 13, marginTop: 2 },
   followBtn: {
-    backgroundColor: '#ba7ef4',
+    backgroundColor: theme.colors.purple,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 16,
@@ -323,17 +330,17 @@ const styles = StyleSheet.create({
   followingBtn: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.35)',
+    borderColor: theme.colors.accent,
   },
   followBtnText: {
-    color: '#160d22',
+    color: '#fff',
     fontSize: 12,
     fontWeight: 'bold',
   },
   followingBtnText: {
-    color: '#ddb7ff',
+    color: theme.colors.accent,
   },
-  emptyText: { color: '#978d9d', textAlign: 'center', marginTop: 14, fontSize: 14 },
+  emptyText: { color: theme.colors.secondary, textAlign: 'center', marginTop: 14, fontSize: 14 },
   placeholderState: { alignItems: 'center', marginTop: 64, paddingHorizontal: 30 },
-  placeholderText: { color: '#978d9d', marginTop: 14, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  placeholderText: { color: theme.colors.secondary, marginTop: 14, fontSize: 14, textAlign: 'center', lineHeight: 20 },
 });
