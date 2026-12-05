@@ -28,6 +28,7 @@ import {
 import { doc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../database/firebase';
 import { useAuth } from '../contexts/AuthContext';
+import theme from '../theme';
 import {
   sanitizeUsernameInput,
   saveUserProfileChanges,
@@ -233,7 +234,7 @@ export default function SettingsScreen({ navigation }) {
                 : navigation.navigate('Profile', { profileUser: user, currentUser: user })
             }
           >
-            <MaterialCommunityIcons name="chevron-left" size={28} color="#ddb7ff" />
+            <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.accent} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Configurações e Conta</Text>
           <View style={{ width: 32 }} />
@@ -250,7 +251,7 @@ export default function SettingsScreen({ navigation }) {
               {user?.avatar_url ? (
                 <Image source={{ uri: user.avatar_url }} style={styles.accountAvatar} />
               ) : (
-                <MaterialCommunityIcons name="account" size={30} color="#ba7ef4" />
+                <MaterialCommunityIcons name="account" size={30} color={theme.colors.accent} />
               )}
             </View>
             <View style={{ flex: 1 }}>
@@ -258,12 +259,12 @@ export default function SettingsScreen({ navigation }) {
               <Text style={styles.accountHandle}>@{user?.username || 'user'}</Text>
               <View style={styles.providerBadgesRow}>
                 <View style={styles.providerBadge}>
-                  <MaterialCommunityIcons name="at" size={12} color="#ddb7ff" />
+                  <MaterialCommunityIcons name="at" size={12} color={theme.colors.accent} />
                   <Text style={styles.providerBadgeText}>Login com @ ativo</Text>
                 </View>
                 {hasGoogleProvider && (
                   <View style={styles.providerBadge}>
-                    <MaterialCommunityIcons name="google" size={12} color="#ddb7ff" />
+                    <MaterialCommunityIcons name="google" size={12} color={theme.colors.accent} />
                     <Text style={styles.providerBadgeText}>Google</Text>
                   </View>
                 )}
@@ -285,13 +286,13 @@ export default function SettingsScreen({ navigation }) {
               }
             >
               <View style={styles.settingIconBox}>
-                <MaterialCommunityIcons name="account-edit-outline" size={20} color="#ddb7ff" />
+                <MaterialCommunityIcons name="account-edit-outline" size={20} color={theme.colors.accent} />
               </View>
               <View style={styles.settingTextCol}>
                 <Text style={styles.settingLabel}>Editar Perfil Público</Text>
                 <Text style={styles.settingSub}>Foto, nome, bio, estilo principal, local e link</Text>
               </View>
-              <MaterialCommunityIcons name="chevron-right" size={22} color="#978d9d" />
+              <MaterialCommunityIcons name="chevron-right" size={22} color={theme.colors.secondary} />
             </TouchableOpacity>
 
             <View style={styles.rowDivider} />
@@ -304,20 +305,20 @@ export default function SettingsScreen({ navigation }) {
               }}
             >
               <View style={styles.settingIconBox}>
-                <MaterialCommunityIcons name="at" size={20} color="#ddb7ff" />
+                <MaterialCommunityIcons name="at" size={20} color={theme.colors.accent} />
               </View>
               <View style={styles.settingTextCol}>
                 <Text style={styles.settingLabel}>Alterar @username</Text>
                 <Text style={styles.settingSub}>Atual: @{user?.username} (usado no perfil e no login)</Text>
               </View>
-              <MaterialCommunityIcons name="chevron-right" size={22} color="#978d9d" />
+              <MaterialCommunityIcons name="chevron-right" size={22} color={theme.colors.secondary} />
             </TouchableOpacity>
 
             <View style={styles.rowDivider} />
 
             <View style={styles.settingRow}>
               <View style={styles.settingIconBox}>
-                <MaterialCommunityIcons name="tag-heart-outline" size={20} color="#ddb7ff" />
+                <MaterialCommunityIcons name="tag-heart-outline" size={20} color={theme.colors.accent} />
               </View>
               <View style={styles.settingTextCol}>
                 <Text style={styles.settingLabel}>Exibir tag de estilo no perfil</Text>
@@ -326,8 +327,8 @@ export default function SettingsScreen({ navigation }) {
               <Switch
                 value={showStyleBadge}
                 onValueChange={(v) => handleTogglePreference('showStyleBadge', v)}
-                trackColor={{ false: '#2a2233', true: '#7b2cbf' }}
-                thumbColor={showStyleBadge ? '#ddb7ff' : '#978d9d'}
+                trackColor={{ false: theme.colors.line, true: theme.colors.accent }}
+                thumbColor={showStyleBadge ? '#fff' : theme.colors.secondary}
               />
             </View>
 
@@ -335,7 +336,7 @@ export default function SettingsScreen({ navigation }) {
 
             <View style={styles.settingRow}>
               <View style={styles.settingIconBox}>
-                <MaterialCommunityIcons name="share-variant-outline" size={20} color="#ddb7ff" />
+                <MaterialCommunityIcons name="share-variant-outline" size={20} color={theme.colors.accent} />
               </View>
               <View style={styles.settingTextCol}>
                 <Text style={styles.settingLabel}>Compartilhamento externo</Text>
@@ -344,8 +345,8 @@ export default function SettingsScreen({ navigation }) {
               <Switch
                 value={allowShare}
                 onValueChange={(v) => handleTogglePreference('allowShare', v)}
-                trackColor={{ false: '#2a2233', true: '#7b2cbf' }}
-                thumbColor={allowShare ? '#ddb7ff' : '#978d9d'}
+                trackColor={{ false: theme.colors.line, true: theme.colors.accent }}
+                thumbColor={allowShare ? '#fff' : theme.colors.secondary}
               />
             </View>
           </View>
@@ -355,13 +356,13 @@ export default function SettingsScreen({ navigation }) {
           <View style={styles.sectionCard}>
             <TouchableOpacity style={styles.settingRow} onPress={handleCopyUsername}>
               <View style={styles.settingIconBox}>
-                <MaterialCommunityIcons name="card-account-details-outline" size={20} color="#ddb7ff" />
+                <MaterialCommunityIcons name="card-account-details-outline" size={20} color={theme.colors.accent} />
               </View>
               <View style={styles.settingTextCol}>
                 <Text style={styles.settingLabel}>Login com @username</Text>
                 <Text style={styles.settingSub}>Entre digitando @{user?.username} + sua senha</Text>
               </View>
-              <MaterialCommunityIcons name="content-copy" size={18} color="#978d9d" />
+              <MaterialCommunityIcons name="content-copy" size={18} color={theme.colors.secondary} />
             </TouchableOpacity>
 
             <View style={styles.rowDivider} />
@@ -375,13 +376,13 @@ export default function SettingsScreen({ navigation }) {
               }}
             >
               <View style={styles.settingIconBox}>
-                <MaterialCommunityIcons name="email-edit-outline" size={20} color="#ddb7ff" />
+                <MaterialCommunityIcons name="email-edit-outline" size={20} color={theme.colors.accent} />
               </View>
               <View style={styles.settingTextCol}>
                 <Text style={styles.settingLabel}>E-mail de Login</Text>
                 <Text style={styles.settingSub} numberOfLines={1}>{user?.email || 'Não informado'}</Text>
               </View>
-              <MaterialCommunityIcons name="chevron-right" size={22} color="#978d9d" />
+              <MaterialCommunityIcons name="chevron-right" size={22} color={theme.colors.secondary} />
             </TouchableOpacity>
 
             <View style={styles.rowDivider} />
@@ -398,13 +399,13 @@ export default function SettingsScreen({ navigation }) {
                   }}
                 >
                   <View style={styles.settingIconBox}>
-                    <MaterialCommunityIcons name="lock-check-outline" size={20} color="#ddb7ff" />
+                    <MaterialCommunityIcons name="lock-check-outline" size={20} color={theme.colors.accent} />
                   </View>
                   <View style={styles.settingTextCol}>
                     <Text style={styles.settingLabel}>Alterar Senha</Text>
                     <Text style={styles.settingSub}>Atualize sua senha confirmando a senha atual</Text>
                   </View>
-                  <MaterialCommunityIcons name="chevron-right" size={22} color="#978d9d" />
+                  <MaterialCommunityIcons name="chevron-right" size={22} color={theme.colors.secondary} />
                 </TouchableOpacity>
 
                 <View style={styles.rowDivider} />
@@ -417,7 +418,7 @@ export default function SettingsScreen({ navigation }) {
               disabled={sendingReset}
             >
               <View style={styles.settingIconBox}>
-                <MaterialCommunityIcons name="email-lock-outline" size={20} color="#ddb7ff" />
+                <MaterialCommunityIcons name="email-lock-outline" size={20} color={theme.colors.accent} />
               </View>
               <View style={styles.settingTextCol}>
                 <Text style={styles.settingLabel}>Redefinir Senha por E-mail</Text>
@@ -428,9 +429,9 @@ export default function SettingsScreen({ navigation }) {
                 </Text>
               </View>
               {sendingReset ? (
-                <ActivityIndicator size="small" color="#ba7ef4" />
+                <ActivityIndicator size="small" color={theme.colors.accent} />
               ) : (
-                <MaterialCommunityIcons name="send-outline" size={19} color="#978d9d" />
+                <MaterialCommunityIcons name="send-outline" size={19} color={theme.colors.secondary} />
               )}
             </TouchableOpacity>
           </View>
@@ -445,13 +446,13 @@ export default function SettingsScreen({ navigation }) {
                   onPress={() => navigation.navigate('Admin')}
                 >
                   <View style={styles.settingIconBox}>
-                    <MaterialCommunityIcons name="shield-crown-outline" size={20} color="#ddb7ff" />
+                    <MaterialCommunityIcons name="shield-crown-outline" size={20} color={theme.colors.accent} />
                   </View>
                   <View style={styles.settingTextCol}>
                     <Text style={styles.settingLabel}>Painel do Administrador</Text>
                     <Text style={styles.settingSub}>Gerenciar contas cadastradas na plataforma</Text>
                   </View>
-                  <MaterialCommunityIcons name="chevron-right" size={22} color="#978d9d" />
+                  <MaterialCommunityIcons name="chevron-right" size={22} color={theme.colors.secondary} />
                 </TouchableOpacity>
               </View>
             </>
@@ -490,7 +491,7 @@ export default function SettingsScreen({ navigation }) {
                   <TextInput
                     style={styles.modalInput}
                     placeholder="novo.username"
-                    placeholderTextColor="#978d9d"
+                    placeholderTextColor={theme.colors.secondary}
                     value={newUsername}
                     onChangeText={(t) => setNewUsername(sanitizeUsernameInput(t))}
                     autoCapitalize="none"
@@ -507,7 +508,7 @@ export default function SettingsScreen({ navigation }) {
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.saveBtn} onPress={handleSaveUsername} disabled={savingUsername}>
                     {savingUsername ? (
-                      <ActivityIndicator size="small" color="#160d22" />
+                      <ActivityIndicator size="small" color="#fff" />
                     ) : (
                       <Text style={styles.saveBtnText}>Salvar @</Text>
                     )}
@@ -530,11 +531,11 @@ export default function SettingsScreen({ navigation }) {
                 </Text>
 
                 <View style={[styles.modalInputRow, { marginBottom: 12 }]}>
-                  <MaterialCommunityIcons name="email-outline" size={20} color="#978d9d" style={{ marginRight: 10 }} />
+                  <MaterialCommunityIcons name="email-outline" size={20} color={theme.colors.secondary} style={{ marginRight: 10 }} />
                   <TextInput
                     style={styles.modalInput}
                     placeholder="Novo e-mail"
-                    placeholderTextColor="#978d9d"
+                    placeholderTextColor={theme.colors.secondary}
                     value={newEmail}
                     onChangeText={setNewEmail}
                     autoCapitalize="none"
@@ -544,11 +545,11 @@ export default function SettingsScreen({ navigation }) {
                 </View>
 
                 <View style={styles.modalInputRow}>
-                  <MaterialCommunityIcons name="lock-outline" size={20} color="#978d9d" style={{ marginRight: 10 }} />
+                  <MaterialCommunityIcons name="lock-outline" size={20} color={theme.colors.secondary} style={{ marginRight: 10 }} />
                   <TextInput
                     style={styles.modalInput}
                     placeholder="Confirme sua senha atual"
-                    placeholderTextColor="#978d9d"
+                    placeholderTextColor={theme.colors.secondary}
                     secureTextEntry
                     value={emailCurrentPass}
                     onChangeText={setEmailCurrentPass}
@@ -563,7 +564,7 @@ export default function SettingsScreen({ navigation }) {
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.saveBtn} onPress={handleSaveEmail} disabled={savingEmail}>
                     {savingEmail ? (
-                      <ActivityIndicator size="small" color="#160d22" />
+                      <ActivityIndicator size="small" color="#fff" />
                     ) : (
                       <Text style={styles.saveBtnText}>Continuar</Text>
                     )}
@@ -586,26 +587,26 @@ export default function SettingsScreen({ navigation }) {
                 </Text>
 
                 <View style={[styles.modalInputRow, { marginBottom: 12 }]}>
-                  <MaterialCommunityIcons name="lock-outline" size={20} color="#978d9d" style={{ marginRight: 10 }} />
+                  <MaterialCommunityIcons name="lock-outline" size={20} color={theme.colors.secondary} style={{ marginRight: 10 }} />
                   <TextInput
                     style={styles.modalInput}
                     placeholder="Senha atual"
-                    placeholderTextColor="#978d9d"
+                    placeholderTextColor={theme.colors.secondary}
                     secureTextEntry={!showPasswords}
                     value={currentPassword}
                     onChangeText={setCurrentPassword}
                   />
                   <TouchableOpacity onPress={() => setShowPasswords(!showPasswords)} style={{ padding: 6 }}>
-                    <MaterialCommunityIcons name={showPasswords ? 'eye-off-outline' : 'eye-outline'} size={20} color="#978d9d" />
+                    <MaterialCommunityIcons name={showPasswords ? 'eye-off-outline' : 'eye-outline'} size={20} color={theme.colors.secondary} />
                   </TouchableOpacity>
                 </View>
 
                 <View style={[styles.modalInputRow, { marginBottom: 12 }]}>
-                  <MaterialCommunityIcons name="lock-plus-outline" size={20} color="#978d9d" style={{ marginRight: 10 }} />
+                  <MaterialCommunityIcons name="lock-plus-outline" size={20} color={theme.colors.secondary} style={{ marginRight: 10 }} />
                   <TextInput
                     style={styles.modalInput}
                     placeholder="Nova senha (mín. 6 caracteres)"
-                    placeholderTextColor="#978d9d"
+                    placeholderTextColor={theme.colors.secondary}
                     secureTextEntry={!showPasswords}
                     value={newPassword}
                     onChangeText={setNewPassword}
@@ -613,11 +614,11 @@ export default function SettingsScreen({ navigation }) {
                 </View>
 
                 <View style={styles.modalInputRow}>
-                  <MaterialCommunityIcons name="lock-check-outline" size={20} color="#978d9d" style={{ marginRight: 10 }} />
+                  <MaterialCommunityIcons name="lock-check-outline" size={20} color={theme.colors.secondary} style={{ marginRight: 10 }} />
                   <TextInput
                     style={styles.modalInput}
                     placeholder="Confirme a nova senha"
-                    placeholderTextColor="#978d9d"
+                    placeholderTextColor={theme.colors.secondary}
                     secureTextEntry={!showPasswords}
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
@@ -632,7 +633,7 @@ export default function SettingsScreen({ navigation }) {
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.saveBtn} onPress={handleSavePassword} disabled={savingPassword}>
                     {savingPassword ? (
-                      <ActivityIndicator size="small" color="#160d22" />
+                      <ActivityIndicator size="small" color="#fff" />
                     ) : (
                       <Text style={styles.saveBtnText}>Atualizar Senha</Text>
                     )}
@@ -648,12 +649,12 @@ export default function SettingsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  outerContainer: { flex: 1, backgroundColor: '#0a050f', alignItems: 'center', justifyContent: 'center' },
+  outerContainer: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
     width: '100%',
     maxWidth: 480,
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.paper,
     position: 'relative',
     overflow: 'hidden',
   },
@@ -665,20 +666,20 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'web' ? 14 : (Platform.OS === 'ios' ? 10 : 32),
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
-    backgroundColor: '#131313',
+    borderBottomColor: theme.colors.line,
+    backgroundColor: theme.colors.paper,
   },
   backBtn: { width: 32, height: 32, justifyContent: 'center', alignItems: 'center', cursor: 'pointer' },
-  headerTitle: { color: '#e5e2e1', fontSize: 17, fontWeight: '700' },
+  headerTitle: { color: theme.colors.ink, fontSize: 17, fontWeight: '700' },
   scrollContent: { padding: 18, paddingBottom: 48 },
   accountSummaryCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#160d22',
+    backgroundColor: theme.colors.card,
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.12)',
+    borderColor: theme.colors.line,
     marginBottom: 22,
     gap: 14,
   },
@@ -687,30 +688,30 @@ const styles = StyleSheet.create({
     height: 58,
     borderRadius: 29,
     borderWidth: 2,
-    borderColor: '#ba7ef4',
+    borderColor: theme.colors.accent,
     overflow: 'hidden',
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.paper,
     justifyContent: 'center',
     alignItems: 'center',
   },
   accountAvatar: { width: '100%', height: '100%' },
-  accountName: { color: '#e5e2e1', fontSize: 16, fontWeight: '700' },
-  accountHandle: { color: '#ba7ef4', fontSize: 13, marginTop: 2 },
+  accountName: { color: theme.colors.ink, fontSize: 16, fontWeight: '700' },
+  accountHandle: { color: theme.colors.accent, fontSize: 13, marginTop: 2 },
   providerBadgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   providerBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(186, 126, 244, 0.12)',
+    backgroundColor: theme.colors.lilacBg,
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.2)',
+    borderColor: theme.colors.line,
   },
-  providerBadgeText: { color: '#ddb7ff', fontSize: 11, fontWeight: '600' },
+  providerBadgeText: { color: theme.colors.accent, fontSize: 11, fontWeight: '600' },
   sectionTitle: {
-    color: '#978d9d',
+    color: theme.colors.secondary,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.8,
@@ -718,10 +719,10 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   sectionCard: {
-    backgroundColor: '#160d22',
+    backgroundColor: theme.colors.card,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: theme.colors.line,
     marginBottom: 22,
     overflow: 'hidden',
   },
@@ -737,55 +738,55 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 11,
-    backgroundColor: 'rgba(186, 126, 244, 0.12)',
+    backgroundColor: theme.colors.lilacBg,
     justifyContent: 'center',
     alignItems: 'center',
   },
   settingTextCol: { flex: 1 },
-  settingLabel: { color: '#e5e2e1', fontSize: 14, fontWeight: '600' },
-  settingSub: { color: '#978d9d', fontSize: 12, marginTop: 2, lineHeight: 16 },
-  rowDivider: { height: 1, backgroundColor: 'rgba(255,255,255,0.05)', marginLeft: 63 },
-  versionFooter: { color: '#6b6270', fontSize: 12, textAlign: 'center', marginTop: 6 },
+  settingLabel: { color: theme.colors.ink, fontSize: 14, fontWeight: '600' },
+  settingSub: { color: theme.colors.secondary, fontSize: 12, marginTop: 2, lineHeight: 16 },
+  rowDivider: { height: 1, backgroundColor: theme.colors.line, marginLeft: 63 },
+  versionFooter: { color: theme.colors.secondary, fontSize: 12, textAlign: 'center', marginTop: 6 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'center', alignItems: 'center', padding: 20 },
   modalWrapper: { width: '100%', maxWidth: 420 },
   modalCard: {
-    backgroundColor: '#160d22',
+    backgroundColor: theme.colors.card,
     borderRadius: 22,
     padding: 24,
     borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.16)',
+    borderColor: theme.colors.line,
   },
-  modalTitle: { color: '#e5e2e1', fontSize: 19, fontWeight: 'bold', marginBottom: 8 },
-  modalHint: { color: '#978d9d', fontSize: 13, lineHeight: 19, marginBottom: 18 },
+  modalTitle: { color: theme.colors.ink, fontSize: 19, fontWeight: 'bold', marginBottom: 8 },
+  modalHint: { color: theme.colors.secondary, fontSize: 13, lineHeight: 19, marginBottom: 18 },
   modalInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.paper,
     borderRadius: 12,
     height: 50,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: theme.colors.line,
   },
-  atPrefix: { color: '#ba7ef4', fontSize: 17, fontWeight: '700', marginRight: 6 },
+  atPrefix: { color: theme.colors.accent, fontSize: 17, fontWeight: '700', marginRight: 6 },
   modalInput: {
     flex: 1,
     height: '100%',
     paddingVertical: 0,
-    color: '#e5e2e1',
+    color: theme.colors.ink,
     fontSize: 16,
     outlineStyle: 'none',
     backgroundColor: 'transparent',
   },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 20, marginTop: 22 },
-  cancelText: { color: '#978d9d', fontWeight: 'bold', fontSize: 14 },
+  cancelText: { color: theme.colors.secondary, fontWeight: 'bold', fontSize: 14 },
   saveBtn: {
-    backgroundColor: '#ba7ef4',
+    backgroundColor: theme.colors.purple,
     paddingHorizontal: 22,
     paddingVertical: 11,
     borderRadius: 12,
     minWidth: 100,
     alignItems: 'center',
   },
-  saveBtnText: { color: '#160d22', fontWeight: 'bold', fontSize: 14 },
+  saveBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 14 },
 });
