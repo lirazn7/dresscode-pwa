@@ -1,16 +1,17 @@
 import React from 'react';
 import { View, TouchableOpacity, Image, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
+import theme from '../theme';
 
 /**
- * Barra de navegação inferior padronizada com o tamanho exato da Vitrine (height: 65, bottom: 20, + 56x56).
- * Implementa lógica de rede social:
- * - Troca direta entre Vitrine, Search, Closet e Meu Perfil sem duplicar telas;
- * - Se o usuário já está na aba ativa e passa `onReselect`, rola a lista de volta ao topo;
- * - Se está visitando o perfil de outra pessoa, tocar no ícone de Perfil leva ao próprio perfil.
+ * Barra de navegação inferior — redesign "Arquivo de ateliê".
+ * Fixa, full-width, 64px, fundo surface, borda superior de 1px.
+ * Ativo = ícone preenchido + traço 16x2 em acento (não bolinha).
+ * Botão + central: círculo 48px roxo #2E1B69, sem gradiente e sem protrusão.
+ * Avatar do perfil: quadrado roxo, sem anel colorido.
+ * Lógica de navegação/onReselect idêntica à anterior — só muda o visual.
  */
 export default function BottomNav({ activeTab, onReselect }) {
   const navigation = useNavigation();
@@ -35,36 +36,27 @@ export default function BottomNav({ activeTab, onReselect }) {
   const isCloset = activeTab === 'Closet';
   const isProfile = activeTab === 'Profile';
 
+  const tab = (name, active, label, icon, iconActive) => (
+    <TouchableOpacity
+      style={styles.tabBtn}
+      onPress={() => handleTabPress(name)}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <MaterialCommunityIcons
+        name={active ? iconActive : icon}
+        size={24}
+        color={active ? theme.colors.accentSoft : theme.colors.muted}
+      />
+      {active && <View style={styles.activeBar} />}
+    </TouchableOpacity>
+  );
+
   return (
     <View style={styles.bottomNavContainer} pointerEvents="box-none">
       <View style={styles.bottomNav}>
-        <TouchableOpacity
-          style={styles.tabBtn}
-          onPress={() => handleTabPress('Vitrine')}
-          accessibilityRole="button"
-          accessibilityLabel="Ir para a Vitrine"
-        >
-          <MaterialCommunityIcons
-            name={isVitrine ? 'view-grid' : 'view-grid-outline'}
-            size={26}
-            color={isVitrine ? '#ddb7ff' : '#978d9d'}
-          />
-          {isVitrine && <View style={styles.activeDot} />}
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.tabBtn}
-          onPress={() => handleTabPress('Search')}
-          accessibilityRole="button"
-          accessibilityLabel="Buscar usuários"
-        >
-          <MaterialCommunityIcons
-            name="magnify"
-            size={26}
-            color={isSearch ? '#ddb7ff' : '#978d9d'}
-          />
-          {isSearch && <View style={styles.activeDot} />}
-        </TouchableOpacity>
+        {tab('Vitrine', isVitrine, 'Ir para a Vitrine', 'view-grid-outline', 'view-grid')}
+        {tab('Search', isSearch, 'Buscar usuários', 'magnify', 'magnify')}
 
         <TouchableOpacity
           style={styles.centerAddBtn}
@@ -73,24 +65,12 @@ export default function BottomNav({ activeTab, onReselect }) {
           accessibilityRole="button"
           accessibilityLabel="Publicar novo look"
         >
-          <LinearGradient colors={['#ba7ef4', '#4b0082']} style={styles.addBtnGradient}>
-            <MaterialCommunityIcons name="plus" size={32} color="#fff" />
-          </LinearGradient>
+          <View style={styles.addBtn}>
+            <MaterialCommunityIcons name="plus" size={28} color="#fff" />
+          </View>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.tabBtn}
-          onPress={() => handleTabPress('Closet')}
-          accessibilityRole="button"
-          accessibilityLabel="Abrir Meu Closet"
-        >
-          <MaterialCommunityIcons
-            name="hanger"
-            size={26}
-            color={isCloset ? '#ddb7ff' : '#978d9d'}
-          />
-          {isCloset && <View style={styles.activeDot} />}
-        </TouchableOpacity>
+        {tab('Closet', isCloset, 'Abrir Meu Closet', 'hanger', 'hanger')}
 
         <TouchableOpacity
           style={styles.tabBtn}
@@ -99,17 +79,17 @@ export default function BottomNav({ activeTab, onReselect }) {
           accessibilityLabel="Ir para Meu Perfil"
         >
           {user?.avatar_url ? (
-            <View style={[styles.navAvatarRing, isProfile && styles.navAvatarRingActive]}>
+            <View style={[styles.navAvatar, isProfile && styles.navAvatarActive]}>
               <Image source={{ uri: user.avatar_url }} style={styles.navAvatarImg} />
             </View>
           ) : (
             <MaterialCommunityIcons
               name={isProfile ? 'account' : 'account-outline'}
-              size={26}
-              color={isProfile ? '#ddb7ff' : '#978d9d'}
+              size={24}
+              color={isProfile ? theme.colors.accentSoft : theme.colors.muted}
             />
           )}
-          {isProfile && <View style={styles.activeDot} />}
+          {isProfile && <View style={styles.activeBar} />}
         </TouchableOpacity>
       </View>
     </View>
@@ -119,7 +99,7 @@ export default function BottomNav({ activeTab, onReselect }) {
 const styles = StyleSheet.create({
   bottomNavContainer: {
     position: 'absolute',
-    bottom: 20,
+    bottom: 0,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -127,20 +107,14 @@ const styles = StyleSheet.create({
   },
   bottomNav: {
     flexDirection: 'row',
-    width: '92%',
-    height: 65,
-    backgroundColor: 'rgba(22, 13, 34, 0.95)',
-    borderRadius: 35,
+    width: '100%',
+    height: 64,
+    backgroundColor: theme.colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.lineDark,
     alignItems: 'center',
     justifyContent: 'space-around',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
     paddingHorizontal: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
-    elevation: 10,
   },
   tabBtn: {
     width: 44,
@@ -150,39 +124,36 @@ const styles = StyleSheet.create({
     position: 'relative',
     cursor: 'pointer',
   },
-  activeDot: {
+  // Indicador de aba ativa: traço 16x2 em acento (substitui a bolinha de 4px).
+  activeBar: {
     position: 'absolute',
     bottom: 2,
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#ddb7ff',
+    width: 16,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: theme.colors.accent,
   },
   centerAddBtn: {
-    marginTop: -30,
     cursor: 'pointer',
   },
-  addBtnGradient: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+  addBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: theme.colors.purple,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 3,
-    borderColor: '#131313',
   },
-  navAvatarRing: {
+  navAvatar: {
     width: 28,
     height: 28,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: 'rgba(186, 126, 244, 0.55)',
+    borderRadius: 8,
     overflow: 'hidden',
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.purple,
   },
-  navAvatarRingActive: {
-    borderColor: '#ddb7ff',
+  navAvatarActive: {
     borderWidth: 2,
+    borderColor: theme.colors.accentSoft,
   },
   navAvatarImg: {
     width: '100%',
