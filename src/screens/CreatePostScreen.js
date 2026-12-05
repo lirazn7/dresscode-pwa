@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Image, ScrollView, Alert, ActivityIndicator, StatusBar, SafeAreaView } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { encodeUriToBase64DataUrl } from '../utils/imageHelper';
+import theme from '../theme';
 
 // ── IMPORTAÇÃO DA INFRA DO GOOGLE CLOUD ───────────────────────────
 import { db } from '../database/firebase';
@@ -82,21 +82,18 @@ export default function CreatePostScreen({ navigation }) {
 
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconBtn}>
-            <MaterialCommunityIcons name="close" size={24} color="#ddb7ff" />
+            <MaterialCommunityIcons name="close" size={24} color={theme.colors.purple} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Novo Look</Text>
           <TouchableOpacity onPress={handlePublish} disabled={loading || !image} style={styles.publishBtnWrapper}>
             {loading ? (
               <View style={[styles.publishBtn, styles.publishBtnDisabled]}>
-                <ActivityIndicator color="#ddb7ff" size="small" />
+                <ActivityIndicator color="#fff" size="small" />
               </View>
             ) : (
-              <LinearGradient
-                colors={image ? ['#ba7ef4', '#4b0082'] : ['#2a2233', '#2a2233']}
-                style={styles.publishBtn}
-              >
+              <View style={[styles.publishBtn, !image && styles.publishBtnDisabled]}>
                 <Text style={[styles.publishText, !image && styles.publishTextDisabled]}>Publicar</Text>
-              </LinearGradient>
+              </View>
             )}
           </TouchableOpacity>
         </View>
@@ -107,7 +104,7 @@ export default function CreatePostScreen({ navigation }) {
               <Image source={{ uri: image }} style={styles.previewImg} />
             ) : (
               <View style={styles.imagePickerEmpty}>
-                <MaterialCommunityIcons name="camera-plus-outline" size={38} color="#ba7ef4" />
+                <MaterialCommunityIcons name="camera-plus-outline" size={38} color={theme.colors.accent} />
                 <Text style={styles.imagePickerText}>Adicionar Foto</Text>
               </View>
             )}
@@ -122,7 +119,7 @@ export default function CreatePostScreen({ navigation }) {
           <TextInput
             style={[styles.input, styles.inputMultiline]}
             placeholder="Escreva uma legenda para o seu look..."
-            placeholderTextColor="#978d9d"
+            placeholderTextColor={theme.colors.secondary}
             multiline
             value={legenda}
             onChangeText={setLegenda}
@@ -132,7 +129,7 @@ export default function CreatePostScreen({ navigation }) {
           <TextInput
             style={styles.input}
             placeholder="Marcas ou links das peças..."
-            placeholderTextColor="#978d9d"
+            placeholderTextColor={theme.colors.secondary}
             value={marcas}
             onChangeText={setMarcas}
             editable={!loading}
@@ -144,31 +141,31 @@ export default function CreatePostScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a050f', alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
     width: '100%',
     maxWidth: 480,
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.paper,
     position: 'relative',
     overflow: 'hidden',
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 15 },
   iconBtn: { padding: 4 },
-  headerTitle: { color: '#e5e2e1', fontSize: 18, fontWeight: 'bold' },
+  headerTitle: { color: theme.colors.ink, fontSize: 18, fontWeight: 'bold' },
   publishBtnWrapper: { borderRadius: 20, overflow: 'hidden' },
-  publishBtn: { paddingHorizontal: 20, paddingVertical: 9, borderRadius: 20, alignItems: 'center', justifyContent: 'center', minWidth: 90 },
-  publishBtnDisabled: { backgroundColor: '#160d22' },
+  publishBtn: { paddingHorizontal: 20, paddingVertical: 9, borderRadius: 20, alignItems: 'center', justifyContent: 'center', minWidth: 90, backgroundColor: theme.colors.purple },
+  publishBtnDisabled: { backgroundColor: theme.colors.line },
   publishText: { color: '#ffffff', fontWeight: 'bold', fontSize: 14 },
-  publishTextDisabled: { color: '#6b6270' },
+  publishTextDisabled: { color: theme.colors.secondary },
   scrollContent: { padding: 20, paddingBottom: 60 },
-  imagePicker: { width: '100%', height: 380, backgroundColor: '#160d22', borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginBottom: 10, borderWidth: 1, borderColor: 'rgba(186,126,244,0.2)', overflow: 'hidden' },
+  imagePicker: { width: '100%', height: 380, backgroundColor: theme.colors.card, borderRadius: 16, justifyContent: 'center', alignItems: 'center', marginBottom: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: theme.colors.line, overflow: 'hidden' },
   imagePickerEmpty: { alignItems: 'center' },
-  imagePickerText: { color: '#978d9d', fontSize: 14, marginTop: 10, fontWeight: '600' },
+  imagePickerText: { color: theme.colors.secondary, fontSize: 14, marginTop: 10, fontWeight: '600' },
   previewImg: { width: '100%', height: '100%' },
   sectionDivider: { flexDirection: 'row', alignItems: 'center', marginVertical: 20 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
-  dividerText: { color: '#978d9d', fontSize: 10, letterSpacing: 3, marginHorizontal: 15 },
-  input: { backgroundColor: '#160d22', borderRadius: 12, padding: 15, color: '#e5e2e1', marginBottom: 15, fontSize: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', outlineStyle: 'none' },
+  dividerLine: { flex: 1, height: 1, backgroundColor: theme.colors.line },
+  dividerText: { color: theme.colors.secondary, fontSize: 10, letterSpacing: 3, marginHorizontal: 15 },
+  input: { backgroundColor: theme.colors.card, borderRadius: 12, padding: 15, color: theme.colors.ink, marginBottom: 15, fontSize: 16, borderWidth: 1, borderColor: theme.colors.line, outlineStyle: 'none' },
   inputMultiline: { minHeight: 80, textAlignVertical: 'top' }
 });
