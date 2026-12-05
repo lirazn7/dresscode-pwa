@@ -7,7 +7,7 @@ import theme from '../theme';
 
 /**
  * Barra de navegação inferior — redesign "Arquivo de ateliê".
- * Fixa, full-width, 64px, fundo surface, borda superior de 1px.
+ * Fixa, full-width, 64px, fundo papel claro, borda superior de 1px (line).
  * Ativo = ícone preenchido + traço 16x2 em acento (não bolinha).
  * Botão + central: círculo 48px roxo #2E1B69, sem gradiente e sem protrusão.
  * Avatar do perfil: quadrado roxo, sem anel colorido.
@@ -46,7 +46,7 @@ export default function BottomNav({ activeTab, onReselect }) {
       <MaterialCommunityIcons
         name={active ? iconActive : icon}
         size={24}
-        color={active ? theme.colors.accentSoft : theme.colors.muted}
+        color={active ? theme.colors.accent : theme.colors.purple}
       />
       {active && <View style={styles.activeBar} />}
     </TouchableOpacity>
@@ -79,14 +79,14 @@ export default function BottomNav({ activeTab, onReselect }) {
           accessibilityLabel="Ir para Meu Perfil"
         >
           {user?.avatar_url ? (
-            <View style={[styles.navAvatar, isProfile && styles.navAvatarActive]}>
+            <View style={styles.navAvatar}>
               <Image source={{ uri: user.avatar_url }} style={styles.navAvatarImg} />
             </View>
           ) : (
             <MaterialCommunityIcons
               name={isProfile ? 'account' : 'account-outline'}
               size={24}
-              color={isProfile ? theme.colors.accentSoft : theme.colors.muted}
+              color={isProfile ? theme.colors.accent : theme.colors.purple}
             />
           )}
           {isProfile && <View style={styles.activeBar} />}
@@ -109,9 +109,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     width: '100%',
     height: 64,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.paper,
     borderTopWidth: 1,
-    borderTopColor: theme.colors.lineDark,
+    borderTopColor: theme.colors.line,
     alignItems: 'center',
     justifyContent: 'space-around',
     paddingHorizontal: 10,
@@ -150,10 +150,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     overflow: 'hidden',
     backgroundColor: theme.colors.purple,
-  },
-  navAvatarActive: {
-    borderWidth: 2,
-    borderColor: theme.colors.accentSoft,
   },
   navAvatarImg: {
     width: '100%',
