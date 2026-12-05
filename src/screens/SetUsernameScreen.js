@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Image, Alert, ActivityIndicator } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import DressCodeLogo from '../components/DressCodeLogo';
+import theme from '../theme';
 import { useRoute } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -69,19 +70,19 @@ export default function SetUsernameScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <LinearGradient colors={['#801C91', '#350238']} style={styles.responsiveContainer}>
+      <View style={styles.responsiveContainer}>
         <View style={styles.inner}>
           {/* Renderiza a logo do projeto DressCode */}
-          <Image source={require('../../logo-def-dresscode.png')} style={styles.logo} resizeMode="contain" />
+          <DressCodeLogo size={110} color={theme.colors.purple} showWordmark />
           
           <Text style={styles.title}>Escolha seu @username</Text>
           
           <View style={styles.inputWrapper}>
-            <MaterialCommunityIcons name="at" size={24} color="#ffffff80" />
+            <MaterialCommunityIcons name="at" size={24} color={theme.colors.secondary} />
             <TextInput
               style={styles.input}
               placeholder="seu.username"
-              placeholderTextColor="#ffffff80"
+              placeholderTextColor={theme.colors.secondary}
               value={username}
               // Filtro por Expressão Regular para proibir espaços ou caracteres inválidos em usernames
               onChangeText={(t) => setUsername(t.replace(/[^a-zA-Z0-9._]/g, ''))}
@@ -100,25 +101,25 @@ export default function SetUsernameScreen({ navigation }) {
             )}
           </TouchableOpacity>
         </View>
-      </LinearGradient>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a050f', alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
     width: '100%',
     maxWidth: 480,
+    backgroundColor: theme.colors.paper,
     position: 'relative',
     overflow: 'hidden',
   },
   inner: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 30 },
-  logo: { width: 120, height: 120, marginBottom: 20 },
-  title: { fontSize: 22, color: '#fff', fontWeight: 'bold', marginBottom: 20 },
-  inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.3)', height: 60, borderRadius: 30, paddingHorizontal: 20, width: '100%', marginBottom: 20 },
-  input: { flex: 1, height: '100%', paddingVertical: 0, color: '#fff', marginLeft: 10, fontSize: 16, outlineStyle: 'none', backgroundColor: 'transparent' },
-  button: { backgroundColor: '#2d1454', height: 60, borderRadius: 30, width: '100%', justifyContent: 'center', alignItems: 'center' },
+  title: { fontSize: 22, color: theme.colors.ink, fontWeight: 'bold', marginBottom: 20, marginTop: 12 },
+  inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.card, height: 52, borderRadius: 12, paddingHorizontal: 20, width: '100%', marginBottom: 20, borderWidth: 1, borderColor: theme.colors.line },
+  input: { flex: 1, height: '100%', paddingVertical: 0, color: theme.colors.ink, marginLeft: 10, fontSize: 16, outlineStyle: 'none', backgroundColor: 'transparent' },
+  button: { backgroundColor: theme.colors.purple, height: 52, borderRadius: 12, width: '100%', justifyContent: 'center', alignItems: 'center' },
   buttonText: { color: '#fff', fontWeight: 'bold' }
 });
