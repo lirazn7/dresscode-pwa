@@ -1,10 +1,11 @@
 import React, { useState, useRef } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar, Image,
+  View, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar,
   KeyboardAvoidingView, Platform, Alert, ScrollView, ActivityIndicator, Pressable
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import DressCodeLogo from '../components/DressCodeLogo';
+import theme from '../theme';
 
 // ── IMPORTAÇÕES DO FIREBASE ────────────────────────────────────────────────
 // Importamos o arquivo de conexão que configuramos e os métodos oficiais do Google
@@ -95,16 +96,8 @@ export default function RegisterScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <View style={styles.responsiveContainer}>
-        <StatusBar barStyle="light-content" />
+        <StatusBar barStyle="dark-content" />
         
-        <LinearGradient
-          colors={['#131313', '#2c0050', '#131313']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFillObject}
-          opacity={0.4}
-        />
-
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
           <ScrollView
             contentContainerStyle={styles.scrollContent}
@@ -113,36 +106,36 @@ export default function RegisterScreen({ navigation }) {
           >
             
             <View style={styles.header}>
-              <Image source={require('../../logo-def-dresscode.png')} style={styles.logo} resizeMode="contain" />
+              <DressCodeLogo size={110} color={theme.colors.purple} showWordmark />
               <Text style={styles.subtitle}>Crie sua conta</Text>
             </View>
 
             <View style={styles.glassCard}>
               <Pressable style={styles.inputWrapper} onPress={() => nomeRef.current?.focus()}>
-                <MaterialCommunityIcons name="account-outline" size={22} color="#978d9d" />
-                <TextInput ref={nomeRef} style={styles.input} placeholder="Nome" placeholderTextColor="#978d9d" value={nome} onChangeText={setNome} autoComplete="name" returnKeyType="next" onSubmitEditing={() => userRef.current?.focus()} />
+                <MaterialCommunityIcons name="account-outline" size={22} color={theme.colors.secondary} />
+                <TextInput ref={nomeRef} style={styles.input} placeholder="Nome" placeholderTextColor={theme.colors.secondary} value={nome} onChangeText={setNome} autoComplete="name" returnKeyType="next" onSubmitEditing={() => userRef.current?.focus()} />
               </Pressable>
 
               <Pressable style={styles.inputWrapper} onPress={() => userRef.current?.focus()}>
-                <MaterialCommunityIcons name="at" size={22} color="#978d9d" />
-                <TextInput ref={userRef} style={styles.input} placeholder="Username" placeholderTextColor="#978d9d" value={username} onChangeText={handleUsernameChange} autoCapitalize="none" autoCorrect={false} autoComplete="username" returnKeyType="next" onSubmitEditing={() => emailRef.current?.focus()} />
+                <MaterialCommunityIcons name="at" size={22} color={theme.colors.secondary} />
+                <TextInput ref={userRef} style={styles.input} placeholder="Username" placeholderTextColor={theme.colors.secondary} value={username} onChangeText={handleUsernameChange} autoCapitalize="none" autoCorrect={false} autoComplete="username" returnKeyType="next" onSubmitEditing={() => emailRef.current?.focus()} />
               </Pressable>
 
               <Pressable style={styles.inputWrapper} onPress={() => emailRef.current?.focus()}>
-                <MaterialCommunityIcons name="email-outline" size={22} color="#978d9d" />
-                <TextInput ref={emailRef} style={styles.input} placeholder="E-mail" placeholderTextColor="#978d9d" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" returnKeyType="next" onSubmitEditing={() => passRef.current?.focus()} />
+                <MaterialCommunityIcons name="email-outline" size={22} color={theme.colors.secondary} />
+                <TextInput ref={emailRef} style={styles.input} placeholder="E-mail" placeholderTextColor={theme.colors.secondary} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" returnKeyType="next" onSubmitEditing={() => passRef.current?.focus()} />
               </Pressable>
 
               <Pressable style={styles.inputWrapper} onPress={() => passRef.current?.focus()}>
-                <MaterialCommunityIcons name="lock-outline" size={22} color="#978d9d" />
-                <TextInput ref={passRef} style={styles.input} placeholder="Senha" placeholderTextColor="#978d9d" secureTextEntry={!showPass} value={password} onChangeText={setPassword} autoComplete="new-password" returnKeyType="done" onSubmitEditing={handleRegister} />
+                <MaterialCommunityIcons name="lock-outline" size={22} color={theme.colors.secondary} />
+                <TextInput ref={passRef} style={styles.input} placeholder="Senha" placeholderTextColor={theme.colors.secondary} secureTextEntry={!showPass} value={password} onChangeText={setPassword} autoComplete="new-password" returnKeyType="done" onSubmitEditing={handleRegister} />
                 <TouchableOpacity onPress={() => setShowPass(!showPass)} style={{ padding: 6 }}>
-                  <MaterialCommunityIcons name={showPass ? 'eye-off-outline' : 'eye-outline'} size={22} color="#978d9d" />
+                  <MaterialCommunityIcons name={showPass ? 'eye-off-outline' : 'eye-outline'} size={22} color={theme.colors.secondary} />
                 </TouchableOpacity>
               </Pressable>
 
               <TouchableOpacity style={[styles.button, loading && styles.buttonDisabled]} onPress={handleRegister} disabled={loading}>
-                {loading ? <ActivityIndicator color="#ba7ef4" /> : <Text style={styles.buttonText}>CRIAR CONTA</Text>}
+                {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>CRIAR CONTA</Text>}
               </TouchableOpacity>
             </View>
 
@@ -161,27 +154,26 @@ export default function RegisterScreen({ navigation }) {
 
 // ... Manter os mesmos Styles originais do seu RegisterScreen.js
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a050f', alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
     width: '100%',
     maxWidth: 480,
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.paper,
     position: 'relative',
     overflow: 'hidden',
   },
   flex: { flex: 1 },
   scrollContent: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingTop: Platform.OS === 'web' ? 28 : 80, paddingBottom: 40 },
   header: { alignItems: 'center', marginBottom: 24, width: '100%' },
-  logo: { width: 130, height: 110, marginBottom: 8 },
-  subtitle: { color: '#e5e2e1', fontSize: 22, fontWeight: '500', letterSpacing: 1 },
-  glassCard: { width: '100%', backgroundColor: '#160d22', borderColor: 'rgba(255, 255, 255, 0.1)', borderWidth: 1, borderRadius: 16, padding: 24, shadowColor: '#4b0082', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 20, elevation: 5 },
-  inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#160d22', borderColor: 'rgba(255, 255, 255, 0.12)', borderWidth: 1, height: 52, borderRadius: 10, paddingHorizontal: 16, marginBottom: 14, cursor: 'text' },
-  input: { flex: 1, height: '100%', paddingVertical: 0, color: '#e5e2e1', marginLeft: 12, fontSize: 16, outlineStyle: 'none', backgroundColor: 'transparent' },
-  button: { backgroundColor: '#4b0082', borderColor: 'rgba(221,183,255,0.2)', borderWidth: 1, height: 52, borderRadius: 8, justifyContent: 'center', alignItems: 'center', width: '100%', marginTop: 8 },
+  subtitle: { color: theme.colors.ink, fontSize: 22, fontWeight: '500', letterSpacing: 1, marginTop: 12 },
+  glassCard: { width: '100%', backgroundColor: theme.colors.card, borderColor: theme.colors.line, borderWidth: 1, borderRadius: 16, padding: 24 },
+  inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.card, borderColor: theme.colors.line, borderWidth: 1, height: 52, borderRadius: 10, paddingHorizontal: 16, marginBottom: 14, cursor: 'text' },
+  input: { flex: 1, height: '100%', paddingVertical: 0, color: theme.colors.ink, marginLeft: 12, fontSize: 16, outlineStyle: 'none', backgroundColor: 'transparent' },
+  button: { backgroundColor: theme.colors.purple, height: 52, borderRadius: 12, justifyContent: 'center', alignItems: 'center', width: '100%', marginTop: 8 },
   buttonDisabled: { opacity: 0.7 },
-  buttonText: { color: '#ba7ef4', fontSize: 15, fontWeight: 'bold', letterSpacing: 1 },
+  buttonText: { color: '#fff', fontSize: 15, fontWeight: 'bold', letterSpacing: 1 },
   footerContainer: { alignItems: 'center', marginTop: 24 },
-  mutedText: { color: '#978d9d', fontSize: 15 },
-  linkText: { color: '#ddb7ff', fontSize: 15, fontWeight: 'bold', textDecorationLine: 'underline' }
+  mutedText: { color: theme.colors.secondary, fontSize: 15 },
+  linkText: { color: theme.colors.accent, fontSize: 15, fontWeight: 'bold', textDecorationLine: 'underline' }
 });
