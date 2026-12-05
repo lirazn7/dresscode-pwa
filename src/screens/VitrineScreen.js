@@ -5,6 +5,9 @@ import {
   Pressable, RefreshControl, Share, Alert
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import theme from '../theme';
+import DressCodeLogo from '../components/DressCodeLogo';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsFocused } from '@react-navigation/native';
 
@@ -27,6 +30,31 @@ export default function VitrineScreen({ navigation }) {
   const [showComments, setShowComments] = useState(false);
   const [activePostId, setActivePostId] = useState(null);
   const [fullImage, setFullImage] = useState(null);
+  // "Guardar no meu closet" — LOCAL APENAS: não existe serviço de salvar
+  // no back-end, então nada aqui toca o Firestore. Os ids dos posts ficam
+  // em AsyncStorage (@dresscode_saved_looks:<uid>) e podem migrar para
+  // uma coleção Firestore depois, sem mudar a interface.
+  const [savedLookIds, setSavedLookIds] = useState([]);
+  const savedKey = `@dresscode_saved_looks:${user?.uid || user?.id || 'anon'}`;
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(savedKey);
+        if (alive && raw) setSavedLookIds(JSON.parse(raw));
+      } catch (_) {}
+    })();
+    return () => { alive = false; };
+  }, [user?.uid, user?.id]);
+
+  const toggleSavedLook = async (postId) => {
+    const next = savedLookIds.includes(postId)
+      ? savedLookIds.filter((id) => id !== postId)
+      : [...savedLookIds, postId];
+    setSavedLookIds(next); // otimista
+    try { await AsyncStorage.setItem(savedKey, JSON.stringify(next)); } catch (_) {}
+  };
 
   // Busca a primeira página do feed (RNF01)
   const fetchPosts = async (isPullRefresh = false) => {
@@ -144,11 +172,16 @@ export default function VitrineScreen({ navigation }) {
     }
   };
 
-  // ── CARTÃO "VITRINE": visual de vitrine/lookbook de boutique,
-  // ao invés do formato de story fullscreen comum em redes sociais.
+  // ── CARTÃO "VITRINE": sem a fileirinha de ícones do Instagram.
+  // Ações numa faixa roxa nomeada: "Amei" (com contagem) / "Comentar" /
+  // "Guardar no meu closet" (local, AsyncStorage). handleLike continua
+  // chamando toggleLike com atualização otimista; compartilhar fica como
+  // ação secundária textual, não ícone de avião.
   const renderPost = ({ item }) => {
     const hasImage = item.imageuri && item.imageuri.trim() !== '';
     const isOwnPost = item.userid === (user?.uid || user?.id);
+    const isSaved = savedLookIds.includes(item.id);
+    const likeCount = parseInt(item.likes_count || 0, 10);
 
     return (
       <View style={styles.lookCard}>
@@ -159,11 +192,11 @@ export default function VitrineScreen({ navigation }) {
             accessibilityRole="button"
             accessibilityLabel={`Ir para o perfil de ${item.username}`}
           >
-            <View style={styles.avatarRing}>
+            <View style={styles.avatarSquare}>
               {item.avatar_url ? (
                 <Image source={{ uri: item.avatar_url }} style={styles.avatarImg} />
               ) : (
-                <MaterialCommunityIcons name="account" size={18} color="#ba7ef4" />
+                <MaterialCommunityIcons name="account" size={18} color={theme.colors.accentSoft} />
               )}
             </View>
             <Text style={styles.postUsername}>@{item.username}</Text>
@@ -195,35 +228,73 @@ export default function VitrineScreen({ navigation }) {
             <Image source={{ uri: item.imageuri }} style={styles.lookImage} fadeDuration={200} />
           ) : (
             <View style={[styles.lookImage, styles.lookImageEmpty]}>
-              <MaterialCommunityIcons name="image-off-outline" size={36} color="#978d9d" />
+              <MaterialCommunityIcons name="image-off-outline" size={36} color={theme.colors.muted} />
               <Text style={styles.lookImageEmptyText}>Mídia Indisponível</Text>
             </View>
           )}
         </Pressable>
 
         <View style={styles.cardFooter}>
-          <View style={styles.interactionRow}>
-            <TouchableOpacity style={[styles.interactionBtn, styles.clickable]} onPress={() => handleLike(item.id)}>
-              <MaterialCommunityIcons name={item.isLiked ? "heart" : "heart-outline"} size={24} color={item.isLiked ? "#ddb7ff" : "#e5e2e1"} />
-              <Text style={styles.interactionCount}>{item.likes_count || 0}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.interactionBtn, styles.clickable]} onPress={() => handleOpenComments(item.id)}>
-              <MaterialCommunityIcons name="chat-outline" size={22} color="#e5e2e1" />
-              <Text style={styles.interactionCount}>{item.comments_count || 0}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.interactionBtn, styles.clickable]} onPress={() => handleSharePost(item)}>
-              <MaterialCommunityIcons name="share-outline" size={22} color="#e5e2e1" />
-            </TouchableOpacity>
-          </View>
-
           {item.legenda ? <Text style={styles.postDescription} numberOfLines={4}>{item.legenda}</Text> : null}
 
           {item.marcas ? (
             <View style={styles.tagChip}>
-              <MaterialCommunityIcons name="tag-outline" size={13} color="#ba7ef4" />
+              <MaterialCommunityIcons name="tag-outline" size={13} color={theme.colors.accent} />
               <Text style={styles.tagChipText}>{item.marcas}</Text>
             </View>
           ) : null}
+
+          <TouchableOpacity
+            style={styles.shareTextBtn}
+            onPress={() => handleSharePost(item)}
+            accessibilityRole="button"
+            accessibilityLabel="Compartilhar look"
+          >
+            <Text style={styles.shareText}>Compartilhar</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Faixa roxa de ações — substitui a interactionRow de ícones */}
+        <View style={styles.lookActions}>
+          <TouchableOpacity
+            style={[styles.actionBtn, styles.clickable]}
+            onPress={() => handleLike(item.id)}
+            accessibilityRole="button"
+            accessibilityLabel={item.isLiked ? 'Desfazer amei' : 'Amei'}
+          >
+            <MaterialCommunityIcons
+              name={item.isLiked ? 'heart' : 'heart-outline'}
+              size={20}
+              color={item.isLiked ? theme.colors.accentSoft : '#fff'}
+            />
+            <Text style={styles.actionBtnText}>
+              {item.isLiked ? 'Amei' : 'Amei'} · {likeCount} {likeCount === 1 ? 'pessoa amou' : 'pessoas amaram'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.actionBtn, styles.clickable]}
+            onPress={() => handleOpenComments(item.id)}
+            accessibilityRole="button"
+            accessibilityLabel="Comentar"
+          >
+            <MaterialCommunityIcons name="chat-outline" size={20} color="#fff" />
+            <Text style={styles.actionBtnText}>Comentar · {item.comments_count || 0}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.saveLookBtn, isSaved && styles.saveLookBtnSaved, styles.clickable]}
+            onPress={() => toggleSavedLook(item.id)}
+            accessibilityRole="button"
+            accessibilityLabel={isSaved ? 'Guardado no seu closet' : 'Guardar no meu closet'}
+          >
+            <MaterialCommunityIcons
+              name={isSaved ? 'tag-check' : 'tag-outline'}
+              size={20}
+              color={isSaved ? theme.colors.purple : '#fff'}
+            />
+            <Text style={[styles.saveLookBtnText, isSaved && styles.saveLookBtnTextSaved]}>
+              {isSaved ? 'Guardado no seu closet' : 'Guardar no meu closet'}
+            </Text>
+          </TouchableOpacity>
         </View>
       </View>
     );
@@ -232,7 +303,7 @@ export default function VitrineScreen({ navigation }) {
   if (loading) {
     return (
       <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#ddb7ff" />
+        <ActivityIndicator size="large" color={theme.colors.accent} />
       </View>
     );
   }
@@ -244,16 +315,18 @@ export default function VitrineScreen({ navigation }) {
       {/* CONTAINER RESPONSIVO (Centralizado no PC, Fullscreen no Mobile) */}
       <View style={styles.responsiveContainer}>
 
-        {/* HEADER / TOPBAR */}
+        {/* HEADER / TOPBAR — appbar roxa com a logo DC */}
         <View style={styles.topBar}>
-          <View style={{ width: 34 }} />
-          <Text style={styles.headerTitle}>VITRINE</Text>
+          <View style={styles.topBarBrand}>
+            <DressCodeLogo size={44} color="#fff" />
+            <Text style={styles.headerTitle}>Vitrine</Text>
+          </View>
           <TouchableOpacity
             onPress={() => navigation.navigate('Settings')}
             style={styles.clickable}
             accessibilityLabel="Configurações e Conta"
           >
-            <MaterialCommunityIcons name="cog-outline" size={23} color="#978d9d" />
+            <MaterialCommunityIcons name="cog-outline" size={23} color={theme.colors.accentSoft} />
           </TouchableOpacity>
         </View>
 
@@ -272,7 +345,7 @@ export default function VitrineScreen({ navigation }) {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => fetchPosts(true)}
-              tintColor="#ba7ef4"
+              tintColor={theme.colors.accent}
             />
           }
           ListEmptyComponent={
@@ -282,7 +355,7 @@ export default function VitrineScreen({ navigation }) {
             </View>
           }
           ListFooterComponent={loadingMore ? (
-            <ActivityIndicator size="small" color="#ddb7ff" style={{ marginVertical: 20 }} />
+            <ActivityIndicator size="small" color={theme.colors.accent} style={{ marginVertical: 20 }} />
           ) : null}
         />
 
@@ -322,30 +395,25 @@ export default function VitrineScreen({ navigation }) {
 
 // ── ESTILOS ADAPTADOS PARA PC E MOBILE ───────────────────────────────────────
 const styles = StyleSheet.create({
-  outerContainer: { flex: 1, backgroundColor: '#0a050f', alignItems: 'center', justifyContent: 'center' },
+  outerContainer: { flex: 1, backgroundColor: theme.colors.bg, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
     width: '100%',
-    maxWidth: 480, // Largura máxima perfeita estilo Instagram Web / Feed Mobile
-    backgroundColor: '#131313',
+    maxWidth: 480,
+    backgroundColor: theme.colors.lilacBg,
     position: 'relative',
     overflow: 'hidden',
   },
-  centerContainer: { flex: 1, backgroundColor: '#131313', justifyContent: 'center', alignItems: 'center' },
+  centerContainer: { flex: 1, backgroundColor: theme.colors.lilacBg, justifyContent: 'center', alignItems: 'center' },
 
-  // Design de Cartões Lookbook Premium
+  // Cartão branco sobre o fundo lilás — sem card interno lilás, sem borda lilás, sem sombra pesada
   lookCard: {
-    backgroundColor: '#160d22',
-    borderRadius: 24,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.08)',
-    marginBottom: 24,
+    borderColor: theme.colors.line,
+    marginBottom: theme.spacing.lg,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
-    shadowRadius: 20,
-    elevation: 8,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -357,104 +425,65 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  avatarRing: {
+  avatarSquare: {
     width: 34,
     height: 34,
-    borderRadius: 17,
-    borderWidth: 1.5,
-    borderColor: '#ba7ef4',
+    borderRadius: 8,
+    backgroundColor: theme.colors.purple,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 10,
-    backgroundColor: '#131313',
     overflow: 'hidden',
   },
   avatarImg: {
     width: '100%',
     height: '100%',
-    borderRadius: 17,
-  },
-  navAvatarRing: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: '#ba7ef4',
-    overflow: 'hidden',
-    backgroundColor: '#131313',
-  },
-  navAvatarImg: {
-    width: '100%',
-    height: '100%',
   },
   postUsername: {
-    color: '#e5e2e1',
+    color: theme.colors.ink,
     fontSize: 14,
     fontWeight: '700',
   },
   followBtn: {
-    backgroundColor: '#ba7ef4',
+    backgroundColor: theme.colors.purple,
     paddingHorizontal: 16,
     paddingVertical: 6,
-    borderRadius: 15,
+    borderRadius: theme.radius.pill,
   },
   followingBtn: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.3)',
+    borderColor: theme.colors.accent,
   },
   followText: {
-    color: '#160d22',
+    color: '#fff',
     fontSize: 12,
     fontWeight: 'bold',
   },
   followingText: {
-    color: '#ddb7ff',
+    color: theme.colors.accent,
   },
   lookImage: {
-    width: '92%',
+    width: '100%',
     height: 420,
-    borderRadius: 18,
-    alignSelf: 'center',
-    backgroundColor: '#201f1f',
+    backgroundColor: theme.colors.lilacBg,
   },
   lookImageEmpty: {
     justifyContent: 'center',
     alignItems: 'center',
   },
   lookImageEmptyText: {
-    color: '#978d9d',
+    color: theme.colors.muted,
     fontSize: 13,
     marginTop: 8,
     fontWeight: '600',
   },
   cardFooter: {
     padding: 16,
-  },
-  interactionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 14,
-    gap: 12,
-  },
-  interactionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.03)',
-  },
-  interactionCount: {
-    color: '#e5e2e1',
-    fontSize: 13,
-    fontWeight: '600',
-    marginLeft: 6,
+    paddingBottom: 8,
   },
   postDescription: {
-    color: '#978d9d',
+    color: theme.colors.secondary,
     fontSize: 13,
     lineHeight: 18,
     marginBottom: 10,
@@ -462,20 +491,71 @@ const styles = StyleSheet.create({
   tagChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(186, 126, 244, 0.1)',
+    backgroundColor: theme.colors.lilacBg,
     alignSelf: 'flex-start',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
     marginTop: 4,
     borderWidth: 1,
-    borderColor: 'rgba(186, 126, 244, 0.15)',
+    borderColor: theme.colors.accentSoft,
   },
   tagChipText: {
-    color: '#ddb7ff',
+    color: theme.colors.accent,
     fontSize: 11,
     fontWeight: '700',
     marginLeft: 5,
+  },
+  shareTextBtn: {
+    alignSelf: 'flex-start',
+    paddingVertical: 8,
+    marginTop: 4,
+  },
+  shareText: {
+    color: theme.colors.accent,
+    fontSize: 13,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+  },
+  // Faixa roxa de ações — substitui a fileirinha de ícones
+  lookActions: {
+    backgroundColor: theme.colors.purple,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 8,
+  },
+  actionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6,
+  },
+  actionBtnText: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '600',
+    marginLeft: 8,
+  },
+  saveLookBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.colors.accent,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: theme.radius.pill,
+    marginTop: 4,
+  },
+  saveLookBtnSaved: {
+    backgroundColor: theme.colors.accentSoft,
+  },
+  saveLookBtnText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '700',
+    marginLeft: 8,
+  },
+  saveLookBtnTextSaved: {
+    color: theme.colors.purple,
   },
   listContent: {
     paddingTop: Platform.OS === 'web' ? 76 : 95,
@@ -489,7 +569,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
   },
   emptyFeedText: {
-    color: '#978d9d',
+    color: theme.colors.muted,
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 22,
@@ -507,48 +587,19 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'web' ? 16 : (Platform.OS === 'ios' ? 50 : 35),
     paddingBottom: 15,
     zIndex: 10,
-    backgroundColor: 'rgba(19, 19, 19, 0.85)',
+    backgroundColor: theme.colors.purple,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.05)',
+    borderBottomColor: theme.colors.lineDark,
+  },
+  topBarBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   headerTitle: {
-    color: '#e5e2e1',
+    color: '#fff',
     fontSize: 20,
-    letterSpacing: 4,
-    fontWeight: 'bold',
-    fontStyle: 'italic',
-  },
-  bottomNavContainer: {
-    position: 'absolute',
-    bottom: 20,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    zIndex: 10,
-  },
-  bottomNav: {
-    flexDirection: 'row',
-    width: '92%',
-    height: 65,
-    backgroundColor: 'rgba(22, 13, 34, 0.95)',
-    borderRadius: 35,
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
-    paddingHorizontal: 10,
-  },
-  centerAddBtn: {
-    marginTop: -30,
-  },
-  addBtnGradient: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 3,
-    borderColor: '#131313',
+    fontWeight: '700',
   },
   fullImageOverlay: {
     flex: 1,
@@ -559,77 +610,6 @@ const styles = StyleSheet.create({
   fullImage: {
     width: '95%',
     height: '80%',
-  },
-  commentOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
-  commentContent: {
-    width: '100%',
-    maxWidth: 480,
-    height: '68%',
-    backgroundColor: '#160d22',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.14)',
-    padding: 20,
-  },
-  commentHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  commentTitle: {
-    color: '#e5e2e1',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  commentBox: {
-    marginBottom: 12,
-    backgroundColor: '#131313',
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
-  },
-  commentUser: {
-    color: '#ddb7ff',
-    fontWeight: 'bold',
-    marginBottom: 4,
-  },
-  commentText: {
-    color: '#e5e2e1',
-    lineHeight: 20,
-  },
-  commentInputArea: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 10,
-  },
-  input: {
-    flex: 1,
-    color: '#e5e2e1',
-    backgroundColor: '#160d22',
-    borderRadius: 25,
-    paddingHorizontal: 20,
-    height: 46,
-    fontSize: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.16)',
-    outlineStyle: 'none',
-  },
-  sendButton: {
-    backgroundColor: '#ddb7ff',
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: 10,
   },
   clickable: {
     cursor: 'pointer',
