@@ -8,6 +8,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { encodeUriToBase64DataUrl } from '../utils/imageHelper';
 import BottomNav from '../components/BottomNav';
+import theme from '../theme';
 
 // ── INFRAESTRUTURA DO GOOGLE CLOUD ─────────────────────────────────────────
 import { db } from '../database/firebase';
@@ -210,7 +211,7 @@ export default function ClosetScreen({ navigation }) {
             <View style={{ width: 28 }} />
           ) : (
             <TouchableOpacity onPress={handleBack} style={{ padding: 2 }}>
-              <MaterialCommunityIcons name="arrow-left" size={26} color="#ddb7ff" />
+              <MaterialCommunityIcons name="arrow-left" size={26} color={theme.colors.purple} />
             </TouchableOpacity>
           )}
           <Text style={styles.topLogo}>MEU CLOSET</Text>
@@ -221,12 +222,12 @@ export default function ClosetScreen({ navigation }) {
           }}>
             <MaterialCommunityIcons 
               name={(viewMode === 'catalog' || viewMode === 'piece_detail') ? "camera-plus" : "plus-box-outline"} 
-              size={26} color="#ddb7ff" 
+              size={26} color={theme.colors.purple} 
             />
           </TouchableOpacity>
         </View>
 
-        {loading && <ActivityIndicator size="large" color="#ba7ef4" style={{ flex: 1 }} />}
+        {loading && <ActivityIndicator size="large" color={theme.colors.accent} style={{ flex: 1 }} />}
 
         {!loading && viewMode === 'home' && (
           <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -243,7 +244,7 @@ export default function ClosetScreen({ navigation }) {
                   <Image source={{ uri: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?q=80&w=1000' }} style={styles.catImg} />
                   <View style={index % 3 === 2 ? styles.glassInfoWide : styles.glassInfo}>
                     <Text style={styles.catName}>{cat.emoji} {cat.nome}</Text>
-                    <MaterialCommunityIcons name="chevron-right" size={20} color="#ddb7ff" />
+                    <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.accent} />
                   </View>
                 </TouchableOpacity>
               ))}
@@ -252,7 +253,7 @@ export default function ClosetScreen({ navigation }) {
                   style={styles.emptyClosetCard}
                   onPress={() => { setModalTarget('collection'); setShowCreateModal(true); }}
                 >
-                  <MaterialCommunityIcons name="plus-circle-outline" size={28} color="#ba7ef4" />
+                  <MaterialCommunityIcons name="plus-circle-outline" size={28} color={theme.colors.accent} />
                   <Text style={styles.emptyClosetText}>Toque para criar sua primeira coleção de looks</Text>
                 </TouchableOpacity>
               )}
@@ -260,7 +261,7 @@ export default function ClosetScreen({ navigation }) {
                 <Image source={{ uri: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=1000' }} style={styles.catImg} />
                 <View style={styles.glassInfoWide}>
                   <Text style={styles.catName}>Peças Individuais</Text>
-                  <MaterialCommunityIcons name="arrow-right" size={20} color="#ddb7ff" />
+                  <MaterialCommunityIcons name="arrow-right" size={20} color={theme.colors.accent} />
                 </View>
               </TouchableOpacity>
             </View>
@@ -282,7 +283,7 @@ export default function ClosetScreen({ navigation }) {
                   <Image source={{ uri: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?q=80&w=1000' }} style={styles.catImg} />
                   <View style={index % 3 === 2 ? styles.glassInfoWide : styles.glassInfo}>
                     <Text style={styles.catName}>{cat.emoji} {cat.nome}</Text>
-                    <MaterialCommunityIcons name="chevron-right" size={20} color="#ddb7ff" />
+                    <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.accent} />
                   </View>
                 </TouchableOpacity>
               ))}
@@ -291,7 +292,7 @@ export default function ClosetScreen({ navigation }) {
                   style={styles.emptyClosetCard}
                   onPress={() => { setModalTarget('piece_cat'); setShowCreateModal(true); }}
                 >
-                  <MaterialCommunityIcons name="plus-circle-outline" size={28} color="#ba7ef4" />
+                  <MaterialCommunityIcons name="plus-circle-outline" size={28} color={theme.colors.accent} />
                   <Text style={styles.emptyClosetText}>Crie categorias (Ex: Camisetas, Tênis, Casacos)</Text>
                 </TouchableOpacity>
               )}
@@ -314,7 +315,7 @@ export default function ClosetScreen({ navigation }) {
             }
             ListEmptyComponent={
               <TouchableOpacity style={[styles.emptyClosetCard, { marginHorizontal: 20 }]} onPress={handlePickImage}>
-                <MaterialCommunityIcons name="camera-plus-outline" size={32} color="#ba7ef4" />
+                <MaterialCommunityIcons name="camera-plus-outline" size={32} color={theme.colors.accent} />
                 <Text style={styles.emptyClosetText}>Nenhuma peça ainda. Toque para adicionar uma foto!</Text>
               </TouchableOpacity>
             }
@@ -343,9 +344,9 @@ export default function ClosetScreen({ navigation }) {
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalContent}>
               <Text style={styles.modalTitle}>{modalTarget === 'collection' ? 'Nova Coleção' : 'Nova Categoria'}</Text>
               <TextInput style={styles.emojiInput} value={newEmoji} onChangeText={setNewEmoji} maxLength={2} />
-              <TextInput style={styles.textInput} placeholder="Nome" placeholderTextColor="#978d9d" value={newName} onChangeText={setNewName} returnKeyType="done" onSubmitEditing={handleCreateNew} />
+              <TextInput style={styles.textInput} placeholder="Nome" placeholderTextColor={theme.colors.secondary} value={newName} onChangeText={setNewName} returnKeyType="done" onSubmitEditing={handleCreateNew} />
               <View style={styles.modalActions}>
-                <TouchableOpacity onPress={() => setShowCreateModal(false)}><Text style={{ color: '#978d9d' }}>Cancelar</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => setShowCreateModal(false)}><Text style={{ color: theme.colors.secondary }}>Cancelar</Text></TouchableOpacity>
                 <TouchableOpacity style={styles.saveBtn} onPress={handleCreateNew}><Text style={styles.saveBtnText}>Criar</Text></TouchableOpacity>
               </View>
             </KeyboardAvoidingView>
@@ -358,9 +359,9 @@ export default function ClosetScreen({ navigation }) {
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalContent}>
               <Text style={styles.modalTitle}>Detalhes da Peça</Text>
               {tempImage && <Image source={{ uri: tempImage.uri }} style={styles.previewImg} />}
-              <TextInput style={styles.textInput} placeholder="Nome da peça (Ex: Tênis Branco)" placeholderTextColor="#978d9d" value={pieceLegenda} onChangeText={setPieceLegenda} returnKeyType="done" onSubmitEditing={confirmUpload} />
+              <TextInput style={styles.textInput} placeholder="Nome da peça (Ex: Tênis Branco)" placeholderTextColor={theme.colors.secondary} value={pieceLegenda} onChangeText={setPieceLegenda} returnKeyType="done" onSubmitEditing={confirmUpload} />
               <View style={styles.modalActions}>
-                <TouchableOpacity onPress={() => setShowUploadModal(false)}><Text style={{ color: '#978d9d' }}>Cancelar</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => setShowUploadModal(false)}><Text style={{ color: theme.colors.secondary }}>Cancelar</Text></TouchableOpacity>
                 <TouchableOpacity style={styles.saveBtn} onPress={confirmUpload}><Text style={styles.saveBtnText}>Salvar</Text></TouchableOpacity>
               </View>
             </KeyboardAvoidingView>
@@ -372,66 +373,66 @@ export default function ClosetScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a050f', alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
     width: '100%',
     maxWidth: 480,
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.paper,
     position: 'relative',
     overflow: 'hidden',
   },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 18 : 50, paddingBottom: 20, width: '100%' },
-  topLogo: { color: '#e5e2e1', fontSize: 18, fontStyle: 'italic', fontWeight: 'bold', letterSpacing: 3 },
+  topLogo: { color: theme.colors.purple, fontSize: 18, fontWeight: 'bold', letterSpacing: 2 },
   emptyClosetCard: {
     width: '100%',
-    backgroundColor: '#160d22',
-    borderRadius: 18,
+    backgroundColor: theme.colors.card,
+    borderRadius: 16,
     padding: 24,
     marginBottom: 15,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(186, 126, 244, 0.2)',
+    borderColor: theme.colors.line,
     gap: 8,
     cursor: 'pointer',
   },
   emptyClosetText: {
-    color: '#978d9d',
+    color: theme.colors.secondary,
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 19,
   },
   scrollContent: { paddingBottom: 150 },
   heroSection: { padding: 30, paddingTop: 10 },
-  heroTitle: { color: '#ba7ef4', fontSize: 42, fontWeight: 'bold' },
-  heroSub: { color: '#e5e2e1', fontSize: 16, opacity: 0.6 },
+  heroTitle: { color: theme.colors.purple, fontSize: 32, fontWeight: 'bold' },
+  heroSub: { color: theme.colors.secondary, fontSize: 16 },
   sectionDivider: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginVertical: 20 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
-  dividerText: { color: '#978d9d', fontSize: 10, letterSpacing: 3, marginHorizontal: 15 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: theme.colors.line },
+  dividerText: { color: theme.colors.secondary, fontSize: 10, letterSpacing: 3, marginHorizontal: 15 },
   gridContainer: { paddingHorizontal: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  categoryCard: { height: 220, borderRadius: 20, overflow: 'hidden', marginBottom: 15, backgroundColor: '#160d22' },
-  wideCard: { width: '100%', height: 120, borderRadius: 20, overflow: 'hidden', marginBottom: 15, backgroundColor: '#160d22', justifyContent: 'flex-end' },
-  catImg: { ...StyleSheet.absoluteFillObject, opacity: 0.4 },
-  glassInfo: { position: 'absolute', bottom: 10, left: 10, right: 10, backgroundColor: 'rgba(28, 27, 27, 0.9)', borderRadius: 15, padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  glassInfoWide: { width: '100%', backgroundColor: 'rgba(28, 27, 27, 0.7)', padding: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  catName: { color: '#e5e2e1', fontWeight: 'bold', fontSize: 16 },
+  categoryCard: { height: 220, borderRadius: 16, overflow: 'hidden', marginBottom: 15, backgroundColor: theme.colors.card, borderWidth: 1, borderColor: theme.colors.line },
+  wideCard: { width: '100%', height: 120, borderRadius: 16, overflow: 'hidden', marginBottom: 15, backgroundColor: theme.colors.card, borderWidth: 1, borderColor: theme.colors.line, justifyContent: 'flex-end' },
+  catImg: { ...StyleSheet.absoluteFillObject, opacity: 0.85 },
+  glassInfo: { position: 'absolute', bottom: 10, left: 10, right: 10, backgroundColor: theme.colors.card, borderRadius: 12, padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: theme.colors.line },
+  glassInfoWide: { width: '100%', backgroundColor: theme.colors.card, padding: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: theme.colors.line },
+  catName: { color: theme.colors.ink, fontWeight: 'bold', fontSize: 16 },
   listContent: { paddingBottom: 120, paddingTop: 12 },
   columnStyle: { paddingHorizontal: 20, justifyContent: 'space-between' },
   detailHeader: { padding: 24 },
-  detailTitle: { color: '#ba7ef4', fontSize: 30, fontWeight: 'bold' },
-  detailSub: { color: '#978d9d', fontSize: 12, letterSpacing: 2 },
-  itemCard: { borderRadius: 15, overflow: 'hidden', backgroundColor: '#160d22', borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
+  detailTitle: { color: theme.colors.purple, fontSize: 28, fontWeight: 'bold' },
+  detailSub: { color: theme.colors.secondary, fontSize: 12, letterSpacing: 2 },
+  itemCard: { borderRadius: 16, overflow: 'hidden', backgroundColor: theme.colors.card, borderWidth: 1, borderColor: theme.colors.line },
   itemImg: { width: '100%', height: 220, resizeMode: 'cover' },
-  itemFooter: { padding: 10, backgroundColor: 'rgba(20,20,20,0.8)' },
-  itemLegenda: { color: '#e5e2e1', fontSize: 12, fontWeight: 'bold' },
+  itemFooter: { padding: 10, backgroundColor: theme.colors.card },
+  itemLegenda: { color: theme.colors.ink, fontSize: 12, fontWeight: 'bold' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center', padding: 25 },
-  modalContent: { width: '100%', maxWidth: 420, backgroundColor: '#160d22', borderRadius: 20, padding: 25, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  modalTitle: { color: '#e5e2e1', fontSize: 20, fontWeight: 'bold', marginBottom: 20 },
+  modalContent: { width: '100%', maxWidth: 420, backgroundColor: theme.colors.card, borderRadius: 16, padding: 25, borderWidth: 1, borderColor: theme.colors.line },
+  modalTitle: { color: theme.colors.ink, fontSize: 20, fontWeight: 'bold', marginBottom: 20 },
   previewImg: { width: '100%', height: 200, borderRadius: 12, marginBottom: 20 },
-  emojiInput: { backgroundColor: '#160d22', color: '#fff', fontSize: 32, textAlign: 'center', borderRadius: 12, height: 60, marginBottom: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', outlineStyle: 'none' },
-  textInput: { backgroundColor: '#160d22', color: '#e5e2e1', fontSize: 16, borderRadius: 12, height: 52, paddingHorizontal: 15, marginBottom: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', outlineStyle: 'none' },
+  emojiInput: { backgroundColor: theme.colors.card, color: theme.colors.ink, fontSize: 32, textAlign: 'center', borderRadius: 12, height: 60, marginBottom: 15, borderWidth: 1, borderColor: theme.colors.line, outlineStyle: 'none' },
+  textInput: { backgroundColor: theme.colors.card, color: theme.colors.ink, fontSize: 16, borderRadius: 12, height: 52, paddingHorizontal: 15, marginBottom: 20, borderWidth: 1, borderColor: theme.colors.line, outlineStyle: 'none' },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 25 },
-  saveBtn: { backgroundColor: '#ba7ef4', paddingHorizontal: 25, paddingVertical: 12, borderRadius: 12 },
-  saveBtnText: { color: '#160d22', fontWeight: 'bold' }
+  saveBtn: { backgroundColor: theme.colors.purple, paddingHorizontal: 25, paddingVertical: 12, borderRadius: 12 },
+  saveBtnText: { color: '#fff', fontWeight: 'bold' }
 });
