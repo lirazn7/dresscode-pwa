@@ -14,7 +14,6 @@ import {
   Dimensions,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../contexts/AuthContext';
 import { getUserClosetItems } from '../services/closetService';
@@ -164,10 +163,10 @@ export default function StylistChat({ currentRouteName }) {
             accessibilityRole="button"
             accessibilityLabel="Abrir assistente DressCode AI"
           >
-            <LinearGradient colors={['#c88ff8', '#5b0e99']} style={styles.fabGradient}>
+            {/* FAB sólido roxo #2E1B69, sem gradiente (mockup aprovado) */}
+            <View style={styles.fabGradient}>
               <MaterialCommunityIcons name="star-four-points" size={22} color="#fff" />
-              <Text style={styles.fabLabel}>AI</Text>
-            </LinearGradient>
+            </View>
           </TouchableOpacity>
         </View>
       </View>
@@ -183,9 +182,10 @@ export default function StylistChat({ currentRouteName }) {
             >
               <View style={styles.panelHeader}>
                 <View style={styles.headerLeft}>
-                  <LinearGradient colors={['#ba7ef4', '#4b0082']} style={styles.headerIcon}>
+                  {/* Ícone sólido roxo #2E1B69, sem gradiente (mockup aprovado) */}
+                  <View style={styles.headerIcon}>
                     <MaterialCommunityIcons name="hanger" size={20} color="#fff" />
-                  </LinearGradient>
+                  </View>
                   <View>
                     <Text style={styles.headerTitle}>DressCode AI</Text>
                     <Text style={styles.headerSub}>Sua stylist pessoal</Text>
@@ -306,28 +306,21 @@ const styles = StyleSheet.create({
     bottom: 98,
     borderRadius: 999,
     elevation: 10,
-    shadowColor: '#ba7ef4',
+    shadowColor: '#2E1B69',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.45,
     shadowRadius: 12,
     cursor: 'pointer',
   },
+  // Círculo sólido roxo, 44px, sem gradiente
   fabGradient: {
-    height: 48,
-    paddingHorizontal: 15,
-    borderRadius: 999,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#2E1B69',
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 5,
-    borderWidth: 1.5,
-    borderColor: 'rgba(221, 183, 255, 0.35)',
-  },
-  fabLabel: {
-    color: '#ffffff',
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 0.6,
   },
   overlay: {
     flex: 1,
@@ -361,6 +354,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
+    backgroundColor: '#2E1B69',
     justifyContent: 'center',
     alignItems: 'center',
   },
