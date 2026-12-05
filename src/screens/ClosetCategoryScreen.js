@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, FlatList, Image, Dimensions, TouchableOpacity, StatusBar, ActivityIndicator, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import BottomNav from '../components/BottomNav';
+import DressCodeLogo from '../components/DressCodeLogo';
+import theme from '../theme';
 
 // ── INFRAESTRUTURA DO GOOGLE CLOUD ─────────────────────────────────────────
 import { db } from '../database/firebase';
@@ -64,16 +66,16 @@ export default function ClosetCategoryScreen({ route, navigation }) {
       {/* HEADER DINÂMICO */}
       <View style={styles.topBar}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <MaterialCommunityIcons name="arrow-left" size={26} color="#ddb7ff" />
+          <MaterialCommunityIcons name="arrow-left" size={26} color={theme.colors.purple} />
         </TouchableOpacity>
-        <Text style={styles.topLogo}>DressCode</Text>
+        <DressCodeLogo size={48} color={theme.colors.purple} />
         <TouchableOpacity onPress={fetchCategoryItems}>
-          <MaterialCommunityIcons name="refresh" size={26} color="#ddb7ff" />
+          <MaterialCommunityIcons name="refresh" size={26} color={theme.colors.purple} />
         </TouchableOpacity>
       </View>
 
       {loading ? (
-        <ActivityIndicator size="large" color="#ba7ef4" style={{ flex: 1 }} />
+        <ActivityIndicator size="large" color={theme.colors.accent} style={{ flex: 1 }} />
       ) : (
         <FlatList
           data={items}
@@ -91,7 +93,7 @@ export default function ClosetCategoryScreen({ route, navigation }) {
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <MaterialCommunityIcons name="hanger" size={60} color="rgba(255,255,255,0.05)" />
+              <MaterialCommunityIcons name="hanger" size={60} color={theme.colors.line} />
               <Text style={styles.emptyText}>Nenhum item salvo nesta coleção.</Text>
             </View>
           }
@@ -118,26 +120,25 @@ export default function ClosetCategoryScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  outerContainer: { flex: 1, backgroundColor: '#0a050f', alignItems: 'center', justifyContent: 'center' },
-  container: { flex: 1, width: '100%', maxWidth: 480, backgroundColor: '#131313', position: 'relative', overflow: 'hidden' },
+  outerContainer: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, width: '100%', maxWidth: 480, backgroundColor: theme.colors.paper, position: 'relative', overflow: 'hidden' },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, height: Platform.OS === 'web' ? 60 : 80, paddingTop: Platform.OS === 'web' ? 10 : 30 },
-  topLogo: { color: '#e5e2e1', fontSize: 22, fontWeight: 'bold', fontStyle: 'italic' },
   listContent: { paddingBottom: 50 },
   columnStyle: { paddingHorizontal: 15, justifyContent: 'space-between' },
   titleArea: { padding: 20, marginBottom: 10 },
-  categoryTitle: { color: '#ddb7ff', fontSize: 38, fontWeight: 'bold' },
+  categoryTitle: { color: theme.colors.purple, fontSize: 30, fontWeight: 'bold' },
   countBadge: { marginTop: 5 },
-  countText: { color: '#978d9d', fontSize: 10, letterSpacing: 2 },
+  countText: { color: theme.colors.secondary, fontSize: 10, letterSpacing: 2 },
   
-  masonryCard: { width: COLUMN_WIDTH, backgroundColor: '#160d22', borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' },
+  masonryCard: { width: COLUMN_WIDTH, backgroundColor: theme.colors.card, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: theme.colors.line },
   imageWrapper: { width: '100%', height: 240 },
   itemImg: { width: '100%', height: '100%', resizeMode: 'cover' },
-  chip: { position: 'absolute', top: 10, left: 10, backgroundColor: 'rgba(75, 0, 130, 0.4)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(221, 183, 255, 0.2)' },
-  chipText: { color: '#ddb7ff', fontSize: 9, fontWeight: 'bold' },
+  chip: { position: 'absolute', top: 10, left: 10, backgroundColor: theme.colors.lilacBg, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, borderWidth: 1, borderColor: theme.colors.line },
+  chipText: { color: theme.colors.purple, fontSize: 9, fontWeight: 'bold' },
   itemFooter: { padding: 15 },
-  itemTitle: { color: '#e5e2e1', fontSize: 15, fontWeight: 'bold' },
-  itemSub: { color: '#978d9d', fontSize: 11, marginTop: 4 },
+  itemTitle: { color: theme.colors.ink, fontSize: 15, fontWeight: 'bold' },
+  itemSub: { color: theme.colors.secondary, fontSize: 11, marginTop: 4 },
   
   emptyContainer: { alignItems: 'center', justifyContent: 'center', marginTop: 60, paddingHorizontal: 40 },
-  emptyText: { color: '#978d9d', fontSize: 14, textAlign: 'center', marginTop: 15 }
+  emptyText: { color: theme.colors.secondary, fontSize: 14, textAlign: 'center', marginTop: 15 }
 });
