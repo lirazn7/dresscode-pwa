@@ -1,10 +1,11 @@
 import React, { useState, useRef } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Image, Pressable, ScrollView
+  KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Pressable, ScrollView
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import DressCodeLogo from '../components/DressCodeLogo';
+import theme from '../theme';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { auth, db } from '../database/firebase';
@@ -54,18 +55,16 @@ export default function ForgotPasswordScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <View style={styles.responsiveContainer}>
-        <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
-        <LinearGradient colors={['#131313', '#2c0050', '#131313']} style={StyleSheet.absoluteFillObject} opacity={0.6} />
-
+        <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboardView}>
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-              <MaterialCommunityIcons name="chevron-left" size={28} color="#ddb7ff" />
+              <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.accent} />
               <Text style={styles.backText}>Voltar</Text>
             </TouchableOpacity>
 
             <View style={styles.header}>
-              <Image source={require('../../logo-def-dresscode.png')} style={styles.logoImage} resizeMode="contain" />
+              <DressCodeLogo size={110} color={theme.colors.purple} showWordmark />
               <Text style={styles.title}>Recuperar senha</Text>
               <Text style={styles.subtitle}>
                 {sent
@@ -77,12 +76,12 @@ export default function ForgotPasswordScreen({ navigation }) {
             {!sent ? (
               <View style={styles.card}>
                 <Pressable style={styles.inputWrapper} onPress={() => emailRef.current?.focus()}>
-                  <MaterialCommunityIcons name="account-circle-outline" size={20} color="#978d9d" style={styles.iconStyle} />
+                  <MaterialCommunityIcons name="account-circle-outline" size={20} color={theme.colors.secondary} style={styles.iconStyle} />
                   <TextInput
                     ref={emailRef}
                     style={styles.input}
                     placeholder="Seu e-mail ou @username"
-                    placeholderTextColor="#978d9d"
+                    placeholderTextColor={theme.colors.secondary}
                     value={email}
                     onChangeText={setEmail}
                     autoCapitalize="none"
@@ -95,7 +94,7 @@ export default function ForgotPasswordScreen({ navigation }) {
 
                 <TouchableOpacity style={styles.mainBtn} onPress={handleSendReset} disabled={loading}>
                   {loading ? (
-                    <ActivityIndicator color="#4a0080" />
+                    <ActivityIndicator color="#fff" />
                   ) : (
                     <Text style={styles.btnText}>ENVIAR LINK DE RECUPERAÇÃO</Text>
                   )}
@@ -104,7 +103,7 @@ export default function ForgotPasswordScreen({ navigation }) {
             ) : (
               <View style={styles.card}>
                 <View style={styles.successIcon}>
-                  <MaterialCommunityIcons name="email-check-outline" size={48} color="#ba7ef4" />
+                  <MaterialCommunityIcons name="email-check-outline" size={48} color={theme.colors.accent} />
                 </View>
                 <Text style={styles.successEmail}>{resolvedTargetEmail || email.trim().toLowerCase()}</Text>
                 <Text style={styles.successHint}>
@@ -126,55 +125,54 @@ export default function ForgotPasswordScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a050f', alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
     width: '100%',
     maxWidth: 480,
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.paper,
     position: 'relative',
     overflow: 'hidden',
   },
   keyboardView: { flex: 1, paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 20 : (Platform.OS === 'ios' ? 50 : 30) },
   backBtn: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
-  backText: { color: '#ddb7ff', fontSize: 16, marginLeft: 4 },
+  backText: { color: theme.colors.accent, fontSize: 16, marginLeft: 4 },
   header: { alignItems: 'center', marginBottom: 30 },
-  logoImage: { width: 120, height: 90, marginBottom: 15 },
-  title: { color: '#e5e2e1', fontSize: 24, fontWeight: 'bold', marginBottom: 10 },
-  subtitle: { color: '#978d9d', fontSize: 14, textAlign: 'center', lineHeight: 22, paddingHorizontal: 10 },
+  title: { color: theme.colors.ink, fontSize: 24, fontWeight: 'bold', marginBottom: 10, marginTop: 12 },
+  subtitle: { color: theme.colors.secondary, fontSize: 14, textAlign: 'center', lineHeight: 22, paddingHorizontal: 10 },
   card: {
-    backgroundColor: '#160d22',
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: theme.colors.card,
+    borderColor: theme.colors.line,
     borderWidth: 1,
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 24,
     width: '100%',
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#160d22',
+    backgroundColor: theme.colors.card,
     borderRadius: 12,
     paddingHorizontal: 14,
     height: 52,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: theme.colors.line,
     cursor: 'text',
   },
   iconStyle: { marginRight: 10 },
-  input: { flex: 1, height: '100%', paddingVertical: 0, color: '#e5e2e1', fontSize: 16, outlineStyle: 'none', backgroundColor: 'transparent' },
+  input: { flex: 1, height: '100%', paddingVertical: 0, color: theme.colors.ink, fontSize: 16, outlineStyle: 'none', backgroundColor: 'transparent' },
   mainBtn: {
-    backgroundColor: '#ddb7ff',
+    backgroundColor: theme.colors.purple,
     height: 50,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  btnText: { color: '#4a0080', fontWeight: 'bold', fontSize: 14, letterSpacing: 0.5 },
+  btnText: { color: '#fff', fontWeight: 'bold', fontSize: 14, letterSpacing: 0.5 },
   successIcon: { alignItems: 'center', marginBottom: 15 },
-  successEmail: { color: '#ba7ef4', fontSize: 16, fontWeight: 'bold', textAlign: 'center', marginBottom: 12 },
-  successHint: { color: '#978d9d', fontSize: 13, textAlign: 'center', lineHeight: 20, marginBottom: 24 },
+  successEmail: { color: theme.colors.accent, fontSize: 16, fontWeight: 'bold', textAlign: 'center', marginBottom: 12 },
+  successHint: { color: theme.colors.secondary, fontSize: 13, textAlign: 'center', lineHeight: 20, marginBottom: 24 },
   resendBtn: { marginTop: 16, alignItems: 'center' },
-  resendText: { color: '#978d9d', fontSize: 13, textDecorationLine: 'underline' },
+  resendText: { color: theme.colors.secondary, fontSize: 13, textDecorationLine: 'underline' },
 });
