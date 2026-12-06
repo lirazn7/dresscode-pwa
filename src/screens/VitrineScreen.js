@@ -15,6 +15,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { getPosts, toggleLike, toggleFollow } from '../services/postService';
 import BottomNav from '../components/BottomNav';
 import CommentsModal from '../components/CommentsModal';
+import Skeleton from '../components/Skeleton';
 
 export default function VitrineScreen({ navigation }) {
   const isFocused = useIsFocused();
@@ -63,14 +64,7 @@ export default function VitrineScreen({ navigation }) {
       if (!secureUserId) { setLoading(false); setRefreshing(false); return; }
       if (isPullRefresh) setRefreshing(true);
 
-      const tempoInicio = Date.now();
-
       const { posts: dadosDoBanco, lastDoc: novoLastDoc, hasMore: maisPosts } = await getPosts(secureUserId);
-
-      const tempoFim = Date.now();
-      const tempoTotal = tempoFim - tempoInicio;
-
-      console.log(`⏱️ Tempo de carregamento da Vitrine via Google Cloud: ${tempoTotal} ms`);
 
       setPosts(dadosDoBanco || []);
       setLastDoc(novoLastDoc);
@@ -187,7 +181,7 @@ export default function VitrineScreen({ navigation }) {
       <View style={styles.lookCard}>
         <View style={styles.cardHeader}>
           <TouchableOpacity
-            style={[styles.cardHeaderUser, styles.clickable]}
+            style={styles.cardHeaderUser}
             onPress={() => navigation.navigate('Profile', { profileUser: { id: item.userid, username: item.username, nome: item.nome, avatar_url: item.avatar_url }, currentUser: user })}
             accessibilityRole="button"
             accessibilityLabel={`Ir para o perfil de ${item.username}`}
@@ -204,7 +198,7 @@ export default function VitrineScreen({ navigation }) {
 
           {!isOwnPost && (
             <TouchableOpacity
-              style={[styles.followBtn, item.isFollowing && styles.followingBtn, styles.clickable]}
+              style={[styles.followBtn, item.isFollowing && styles.followingBtn]}
               onPress={() => handleFollow(item.userid)}
               accessibilityRole="button"
               accessibilityLabel={item.isFollowing ? `Deixar de seguir ${item.username}` : `Seguir ${item.username}`}
@@ -250,6 +244,7 @@ export default function VitrineScreen({ navigation }) {
             accessibilityRole="button"
             accessibilityLabel="Compartilhar look"
           >
+            <MaterialCommunityIcons name="share-outline" size={16} color={theme.colors.accent} />
             <Text style={styles.shareText}>Compartilhar</Text>
           </TouchableOpacity>
         </View>
@@ -257,7 +252,7 @@ export default function VitrineScreen({ navigation }) {
         {/* Faixa roxa de ações — substitui a interactionRow de ícones */}
         <View style={styles.lookActions}>
           <TouchableOpacity
-            style={[styles.actionBtn, styles.clickable]}
+            style={styles.actionBtn}
             onPress={() => handleLike(item.id)}
             accessibilityRole="button"
             accessibilityLabel={item.isLiked ? 'Desfazer amei' : 'Amei'}
@@ -268,20 +263,20 @@ export default function VitrineScreen({ navigation }) {
               color={item.isLiked ? theme.colors.accentSoft : '#fff'}
             />
             <Text style={styles.actionBtnText}>
-              {item.isLiked ? 'Amei' : 'Amei'} · {likeCount} {likeCount === 1 ? 'pessoa amou' : 'pessoas amaram'}
+              {likeCount} {likeCount === 1 ? 'amou' : 'amaram'}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.actionBtn, styles.clickable]}
+            style={styles.actionBtn}
             onPress={() => handleOpenComments(item.id)}
             accessibilityRole="button"
             accessibilityLabel="Comentar"
           >
             <MaterialCommunityIcons name="chat-outline" size={20} color="#fff" />
-            <Text style={styles.actionBtnText}>Comentar · {item.comments_count || 0}</Text>
+            <Text style={styles.actionBtnText}>{item.comments_count || 0} {item.comments_count === 1 ? 'comentário' : 'comentários'}</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.saveLookBtn, isSaved && styles.saveLookBtnSaved, styles.clickable]}
+            style={[styles.saveLookBtn, isSaved && styles.saveLookBtnSaved]}
             onPress={() => toggleSavedLook(item.id)}
             accessibilityRole="button"
             accessibilityLabel={isSaved ? 'Guardado no seu closet' : 'Guardar no meu closet'}
@@ -296,14 +291,31 @@ export default function VitrineScreen({ navigation }) {
             </Text>
           </TouchableOpacity>
         </View>
+
+        {/* Guardar é LOCAL (AsyncStorage) — avisa que não sai deste aparelho */}
+        {isSaved && (
+          <Text style={styles.localOnlyNote}>Salvo somente neste aparelho</Text>
+        )}
       </View>
     );
   };
 
   if (loading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={theme.colors.accent} />
+      <View style={styles.skeletonContainer}>
+        <View style={styles.skeletonFeed}>
+          {[0, 1].map((i) => (
+            <View key={i} style={styles.skeletonCard}>
+              <View style={styles.skeletonHeader}>
+                <Skeleton width={34} height={34} borderRadius={8} />
+                <Skeleton width="45%" height={14} borderRadius={8} />
+              </View>
+              <Skeleton width="100%" height={280} borderRadius={16} />
+              <Skeleton width="80%" height={14} borderRadius={8} />
+              <Skeleton width="60%" height={14} borderRadius={8} />
+            </View>
+          ))}
+        </View>
       </View>
     );
   }
@@ -312,7 +324,7 @@ export default function VitrineScreen({ navigation }) {
     <View style={styles.outerContainer}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-      {/* CONTAINER RESPONSIVO (Centralizado no PC, Fullscreen no Mobile) */}
+      {/* Coluna mobile 480px centralizada */}
       <View style={styles.responsiveContainer}>
 
         {/* HEADER / TOPBAR — appbar roxa com a logo DC */}
@@ -323,7 +335,6 @@ export default function VitrineScreen({ navigation }) {
           </View>
           <TouchableOpacity
             onPress={() => navigation.navigate('Settings')}
-            style={styles.clickable}
             accessibilityLabel="Configurações e Conta"
           >
             <MaterialCommunityIcons name="cog-outline" size={23} color={theme.colors.accentSoft} />
@@ -393,7 +404,7 @@ export default function VitrineScreen({ navigation }) {
   );
 }
 
-// ── ESTILOS ADAPTADOS PARA PC E MOBILE ───────────────────────────────────────
+// ── ESTILOS DA COLUNA MOBILE ───────────────────────────────────────────────
 const styles = StyleSheet.create({
   outerContainer: { flex: 1, backgroundColor: theme.colors.bg, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
@@ -404,8 +415,6 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
   },
-  centerContainer: { flex: 1, backgroundColor: theme.colors.lilacBg, justifyContent: 'center', alignItems: 'center' },
-
   // Cartão branco sobre o fundo lilás — sem card interno lilás, sem borda lilás, sem sombra pesada
   lookCard: {
     backgroundColor: theme.colors.card,
@@ -448,6 +457,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.purple,
     paddingHorizontal: 16,
     paddingVertical: 6,
+    minHeight: 44,
+    justifyContent: 'center',
     borderRadius: theme.radius.pill,
   },
   followingBtn: {
@@ -473,7 +484,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   lookImageEmptyText: {
-    color: theme.colors.muted,
+    color: theme.colors.secondary,
     fontSize: 13,
     marginTop: 8,
     fontWeight: '600',
@@ -502,11 +513,13 @@ const styles = StyleSheet.create({
   },
   tagChipText: {
     color: theme.colors.accent,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     marginLeft: 5,
   },
   shareTextBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
     alignSelf: 'flex-start',
     paddingVertical: 8,
     marginTop: 4,
@@ -515,7 +528,7 @@ const styles = StyleSheet.create({
     color: theme.colors.accent,
     fontSize: 13,
     fontWeight: '700',
-    textDecorationLine: 'underline',
+    marginLeft: 6,
   },
   // Faixa roxa de ações — substitui a fileirinha de ícones
   lookActions: {
@@ -557,6 +570,37 @@ const styles = StyleSheet.create({
   saveLookBtnTextSaved: {
     color: theme.colors.purple,
   },
+  localOnlyNote: {
+    color: theme.colors.secondary,
+    fontSize: 12,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 12,
+  },
+  skeletonContainer: {
+    flex: 1,
+    backgroundColor: theme.colors.lilacBg,
+    alignItems: 'center',
+  },
+  skeletonFeed: {
+    width: '100%',
+    maxWidth: 480,
+    padding: 16,
+    gap: 16,
+  },
+  skeletonCard: {
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+    padding: 16,
+    gap: 12,
+  },
+  skeletonHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
   listContent: {
     paddingTop: Platform.OS === 'web' ? 76 : 95,
     paddingBottom: 120,
@@ -569,7 +613,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
   },
   emptyFeedText: {
-    color: theme.colors.muted,
+    color: theme.colors.secondary,
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 22,
@@ -610,8 +654,5 @@ const styles = StyleSheet.create({
   fullImage: {
     width: '95%',
     height: '80%',
-  },
-  clickable: {
-    cursor: 'pointer',
   },
 });
