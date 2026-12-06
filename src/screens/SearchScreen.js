@@ -12,6 +12,7 @@ import BottomNav from '../components/BottomNav';
 import DressCodeLogo from '../components/DressCodeLogo';
 import Skeleton from '../components/Skeleton';
 import theme from '../theme';
+import { PressFeedback } from '../motion';
 
 export default function SearchScreen({ navigation }) {
   const { user: currentUser } = useAuth();
@@ -153,7 +154,7 @@ export default function SearchScreen({ navigation }) {
           </View>
         </Pressable>
 
-        <Pressable
+        <PressFeedback
           style={[styles.followBtn, isFollowing && styles.followingBtn]}
           onPress={() => handleQuickFollow(item.id)}
           accessibilityRole="button"
@@ -162,7 +163,7 @@ export default function SearchScreen({ navigation }) {
           <Text style={[styles.followBtnText, isFollowing && styles.followingBtnText]}>
             {isFollowing ? 'Seguindo' : 'Seguir'}
           </Text>
-        </Pressable>
+        </PressFeedback>
       </View>
     );
   };
