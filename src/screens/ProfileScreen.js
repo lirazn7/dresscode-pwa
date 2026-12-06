@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Animated, Easing,
   View, Text, StyleSheet, FlatList, Image, useWindowDimensions,
@@ -16,7 +16,7 @@ import { toggleFollow, deletePost } from '../services/postService';
 import { sanitizeUsernameInput, saveUserProfileChanges } from '../services/userService';
 import { useAuth } from '../contexts/AuthContext';
 import BottomNav from '../components/BottomNav';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 import CommentsModal from '../components/CommentsModal';
 import Skeleton from '../components/Skeleton';
 import { useReducedMotion, motionTokens } from '../motion';
@@ -105,6 +105,8 @@ const formatPostDate = (createdAt) => {
 };
 
 export default function ProfileScreen({ route, navigation }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const { user: authUser, refreshUser, updateUserSession } = useAuth();
   const { width: windowWidth } = useWindowDimensions();
   const appWidth = Math.min(windowWidth, 480);
@@ -436,7 +438,7 @@ export default function ProfileScreen({ route, navigation }) {
           {avatarUrl ? (
             <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
           ) : (
-            <MaterialCommunityIcons name="account" size={40} color={theme.colors.accent} />
+            <MaterialCommunityIcons name="account" size={40} color={theme.colors.accentText} />
           )}
         </View>
         <View style={styles.headerTopInfo}>
@@ -453,7 +455,7 @@ export default function ProfileScreen({ route, navigation }) {
       {displayEstilo ? (
         <View style={styles.metaBadgesRow}>
           <View style={styles.styleBadge}>
-            <MaterialCommunityIcons name="auto-fix" size={13} color={theme.colors.accent} />
+            <MaterialCommunityIcons name="auto-fix" size={13} color={theme.colors.accentText} />
             <Text style={styles.styleBadgeText}>{displayEstilo}</Text>
           </View>
         </View>
@@ -469,7 +471,7 @@ export default function ProfileScreen({ route, navigation }) {
 
       {displayWebsite ? (
         <TouchableOpacity style={styles.websiteLinkRow} onPress={() => handleOpenWebsite(displayWebsite)}>
-          <MaterialCommunityIcons name="link-variant" size={15} color={theme.colors.accent} />
+          <MaterialCommunityIcons name="link-variant" size={15} color={theme.colors.accentText} />
           <Text style={styles.websiteLinkText} numberOfLines={1}>
             {displayWebsite.replace(/^https?:\/\//i, '')}
           </Text>
@@ -517,7 +519,7 @@ export default function ProfileScreen({ route, navigation }) {
             <Text style={styles.editActionPrimaryText}>Editar Perfil</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.closetActionBtn} onPress={() => navigation.navigate('Closet')}>
-            <MaterialCommunityIcons name="hanger" size={16} color={theme.colors.purple} />
+            <MaterialCommunityIcons name="hanger" size={16} color={theme.colors.purpleText} />
             <Text style={styles.closetActionText}>Meu Closet</Text>
           </TouchableOpacity>
         </View>
@@ -529,13 +531,13 @@ export default function ProfileScreen({ route, navigation }) {
             disabled={followLoading}
           >
             {followLoading ? (
-              <ActivityIndicator color={isFollowingProfile ? theme.colors.accent : theme.colors.purple} size="small" />
+              <ActivityIndicator color={isFollowingProfile ? theme.colors.accentText : theme.colors.purpleText} size="small" />
             ) : (
               <>
                 <MaterialCommunityIcons
                   name={isFollowingProfile ? 'account-check-outline' : 'account-plus-outline'}
                   size={16}
-                  color={isFollowingProfile ? theme.colors.accent : theme.colors.purple}
+                  color={isFollowingProfile ? theme.colors.accentText : theme.colors.purpleText}
                 />
                 <Text style={isFollowingProfile ? styles.followingActionText : styles.followActionText}>
                   {isFollowingProfile ? 'Seguindo' : 'Seguir'}
@@ -545,7 +547,7 @@ export default function ProfileScreen({ route, navigation }) {
           </TouchableOpacity>
           {profileInfo?.allowShare !== false && (
             <TouchableOpacity style={styles.secondaryActionBtn} onPress={handleShareProfile}>
-              <MaterialCommunityIcons name="share-variant-outline" size={16} color={theme.colors.accent} />
+              <MaterialCommunityIcons name="share-variant-outline" size={16} color={theme.colors.accentText} />
             </TouchableOpacity>
           )}
         </View>
@@ -563,7 +565,7 @@ export default function ProfileScreen({ route, navigation }) {
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.responsiveContainer}>
-        <StatusBar barStyle="dark-content" />
+        <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
 
         {/* TOP BAR — CONFIGURAÇÕES NO LUGAR CERTO (ÍCONE ENGRENAGEM) */}
         <View style={styles.topBar}>
@@ -572,7 +574,7 @@ export default function ProfileScreen({ route, navigation }) {
               onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Vitrine'))}
               style={styles.iconBtn}
             >
-              <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.purple} />
+              <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.purpleText} />
             </TouchableOpacity>
           ) : (
             <View style={{ width: 34 }} />
@@ -586,7 +588,7 @@ export default function ProfileScreen({ route, navigation }) {
               style={styles.settingsBtn}
               accessibilityLabel="Configurações e Conta"
             >
-              <MaterialCommunityIcons name="cog-outline" size={23} color={theme.colors.purple} />
+              <MaterialCommunityIcons name="cog-outline" size={23} color={theme.colors.purpleText} />
             </TouchableOpacity>
           ) : (
             <View style={{ width: 34 }} />
@@ -626,7 +628,7 @@ export default function ProfileScreen({ route, navigation }) {
               </View>
             }
             refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={handlePullToRefresh} tintColor={theme.colors.accent} />
+              <RefreshControl refreshing={refreshing} onRefresh={handlePullToRefresh} tintColor={theme.colors.accentText} />
             }
             contentContainerStyle={styles.listContent}
             renderItem={({ item, index }) => (
@@ -707,7 +709,7 @@ export default function ProfileScreen({ route, navigation }) {
                 <Text style={styles.editSheetTitle}>Editar Perfil</Text>
                 <TouchableOpacity onPress={handleSaveProfile} disabled={savingProfile} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
                   {savingProfile ? (
-                    <ActivityIndicator size="small" color={theme.colors.accent} />
+                    <ActivityIndicator size="small" color={theme.colors.accentText} />
                   ) : (
                     <Text style={styles.editSheetSaveText}>Salvar</Text>
                   )}
@@ -723,11 +725,11 @@ export default function ProfileScreen({ route, navigation }) {
                 <View style={styles.editPhotoSection}>
                   <TouchableOpacity style={styles.editPhotoCircle} onPress={handleUpdateAvatar}>
                     {uploadingAvatar ? (
-                      <ActivityIndicator color={theme.colors.accent} />
+                      <ActivityIndicator color={theme.colors.accentText} />
                     ) : avatarUrl ? (
                       <Image source={{ uri: avatarUrl }} style={{ width: '100%', height: '100%' }} />
                     ) : (
-                      <MaterialCommunityIcons name="account" size={38} color={theme.colors.accent} />
+                      <MaterialCommunityIcons name="account" size={38} color={theme.colors.accentText} />
                     )}
                   </TouchableOpacity>
                   <TouchableOpacity onPress={handleUpdateAvatar} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
@@ -842,11 +844,11 @@ export default function ProfileScreen({ route, navigation }) {
                     navigation.navigate('Settings');
                   }}
                 >
-                  <MaterialCommunityIcons name="shield-lock-outline" size={18} color={theme.colors.accent} />
+                  <MaterialCommunityIcons name="shield-lock-outline" size={18} color={theme.colors.accentText} />
                   <Text style={styles.loginSettingsShortcutText}>
                     Configurações de Login, E-mail e Senha
                   </Text>
-                  <MaterialCommunityIcons name="chevron-right" size={18} color={theme.colors.accent} />
+                  <MaterialCommunityIcons name="chevron-right" size={18} color={theme.colors.accentText} />
                 </TouchableOpacity>
               </ScrollView>
             </AnimatedKeyboardAvoidingView>
@@ -880,7 +882,7 @@ export default function ProfileScreen({ route, navigation }) {
                   <Image source={{ uri: selectedPost.imageuri }} style={styles.postDetailImg} resizeMode="cover" />
                   <View style={styles.postDetailBody}>
                     <View style={styles.postDetailLikes}>
-                      <MaterialCommunityIcons name="heart" size={20} color={theme.colors.accent} />
+                      <MaterialCommunityIcons name="heart" size={20} color={theme.colors.accentText} />
                       <Text style={styles.postDetailLikesText}>{selectedPost.likes_count || 0} {selectedPost.likes_count === 1 ? 'amei' : 'amaram'}</Text>
                       <TouchableOpacity
                         style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 14, paddingVertical: 2 }}
@@ -890,8 +892,8 @@ export default function ProfileScreen({ route, navigation }) {
                           setCommentPostId(targetId);
                         }}
                       >
-                        <MaterialCommunityIcons name="chat-outline" size={19} color={theme.colors.accent} />
-                        <Text style={[styles.postDetailLikesText, { color: theme.colors.accent, marginLeft: 5 }]}>
+                        <MaterialCommunityIcons name="chat-outline" size={19} color={theme.colors.accentText} />
+                        <Text style={[styles.postDetailLikesText, { color: theme.colors.accentText, marginLeft: 5 }]}>
                           {selectedPost.comments_count || 0} comentários
                         </Text>
                       </TouchableOpacity>
@@ -901,7 +903,7 @@ export default function ProfileScreen({ route, navigation }) {
                     ) : null}
                     {selectedPost.marcas ? (
                       <View style={styles.postDetailChip}>
-                        <MaterialCommunityIcons name="tag-outline" size={13} color={theme.colors.accent} />
+                        <MaterialCommunityIcons name="tag-outline" size={13} color={theme.colors.accentText} />
                         <Text style={styles.postDetailChipText}>{selectedPost.marcas}</Text>
                       </View>
                     ) : null}
@@ -987,7 +989,7 @@ export default function ProfileScreen({ route, navigation }) {
                         {u.avatar_url ? (
                           <Image source={{ uri: u.avatar_url }} style={{ width: '100%', height: '100%' }} />
                         ) : (
-                          <MaterialCommunityIcons name="account" size={20} color={theme.colors.accent} />
+                          <MaterialCommunityIcons name="account" size={20} color={theme.colors.accentText} />
                         )}
                       </View>
                       <View style={{ flex: 1 }}>
@@ -1007,7 +1009,7 @@ export default function ProfileScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) { return StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
@@ -1040,7 +1042,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  topLogo: { color: theme.colors.purple, fontSize: 16, fontWeight: '700', letterSpacing: 0.4 },
+  topLogo: { color: theme.colors.purpleText, fontSize: 16, fontWeight: '700', letterSpacing: 0.4 },
   gridList: { flex: 1, width: '100%' },
   // Cabeçalho em papel, sem bloco roxo destacado: o roxo fica
   // só como acento (@, tag de estilo, botão Editar Perfil).
@@ -1081,7 +1083,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.line,
   },
-  styleBadgeText: { color: theme.colors.accent, fontSize: 12, fontWeight: '700' },
+  styleBadgeText: { color: theme.colors.accentText, fontSize: 12, fontWeight: '700' },
   bioDisplay: { color: theme.colors.secondary, fontSize: 14, lineHeight: 20 },
   bioPlaceholder: { color: theme.colors.secondary, fontStyle: 'italic' },
   websiteLinkRow: {
@@ -1092,7 +1094,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     maxWidth: '100%',
   },
-  websiteLinkText: { color: theme.colors.accent, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
+  websiteLinkText: { color: theme.colors.accentText, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
   statsCard: {
     width: '100%',
     flexDirection: 'row',
@@ -1130,7 +1132,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.line,
   },
-  closetActionText: { color: theme.colors.purple, fontSize: 13, fontWeight: '600', marginLeft: 7 },
+  closetActionText: { color: theme.colors.purpleText, fontSize: 13, fontWeight: '600', marginLeft: 7 },
   secondaryActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1152,7 +1154,7 @@ const styles = StyleSheet.create({
     minWidth: 120,
     justifyContent: 'center',
   },
-  followActionText: { color: theme.colors.purple, fontSize: 13, fontWeight: 'bold', marginLeft: 8 },
+  followActionText: { color: theme.colors.purpleText, fontSize: 13, fontWeight: 'bold', marginLeft: 8 },
   followingActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1165,16 +1167,16 @@ const styles = StyleSheet.create({
     minWidth: 120,
     justifyContent: 'center',
   },
-  followingActionText: { color: theme.colors.accent, fontSize: 13, fontWeight: 'bold', marginLeft: 8 },
+  followingActionText: { color: theme.colors.accentText, fontSize: 13, fontWeight: 'bold', marginLeft: 8 },
   emptyState: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 40 },
   emptyStateText: { color: theme.colors.secondary, fontSize: 13, marginTop: 12, textAlign: 'center', lineHeight: 20 },
   sectionDivider: { flexDirection: 'row', alignItems: 'center', width: '100%', paddingHorizontal: 20, marginTop: 22, marginBottom: 14 },
   dividerLine: { flex: 1, height: 1, backgroundColor: theme.colors.line },
-  dividerText: { color: theme.colors.accent, fontSize: 12, marginHorizontal: 15, fontWeight: '700' },
+  dividerText: { color: theme.colors.accentText, fontSize: 12, marginHorizontal: 15, fontWeight: '700' },
   listContent: { paddingBottom: 115 },
   postCard: {
     flexDirection: 'row',
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.card,
     borderRadius: theme.radius.md,
     overflow: 'hidden',
     borderWidth: 1,
@@ -1184,13 +1186,13 @@ const styles = StyleSheet.create({
   },
   postFeaturedWrap: { marginHorizontal: 16, marginBottom: 12 },
   featuredLabel: {
-    color: theme.colors.accent,
+    color: theme.colors.accentText,
     fontSize: 12,
     fontWeight: '800',
     marginBottom: 8,
   },
   postFeatured: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.card,
     borderRadius: theme.radius.md,
     overflow: 'hidden',
     borderWidth: 1,
@@ -1201,9 +1203,9 @@ const styles = StyleSheet.create({
   postArchiveInfo: { flex: 1, padding: 12, justifyContent: 'center' },
   postArchiveCaption: { color: theme.colors.ink, fontSize: 14, fontWeight: '600', lineHeight: 19 },
   postArchiveMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 6 },
-  postArchiveLikes: { color: theme.colors.accent, fontSize: 12, fontWeight: '700' },
+  postArchiveLikes: { color: theme.colors.accentText, fontSize: 12, fontWeight: '700' },
   postArchiveDate: { color: theme.colors.secondary, fontSize: 12 },
-  postTag: { color: theme.colors.accent, fontSize: 12, fontWeight: 'bold', maxWidth: '65%' },
+  postTag: { color: theme.colors.accentText, fontSize: 12, fontWeight: 'bold', maxWidth: '65%' },
 
   // MODAL EDITAR PERFIL (BOTTOM SHEET)
   editModalOverlay: { flex: 1, backgroundColor: 'transparent', justifyContent: 'flex-end', alignItems: 'center' },
@@ -1227,7 +1229,7 @@ const styles = StyleSheet.create({
     borderBottomColor: theme.colors.line,
   },
   editSheetTitle: { color: theme.colors.ink, fontSize: 17, fontWeight: 'bold' },
-  editSheetSaveText: { color: theme.colors.accent, fontSize: 15, fontWeight: 'bold' },
+  editSheetSaveText: { color: theme.colors.accentText, fontSize: 15, fontWeight: 'bold' },
   editSheetBody: { padding: 20, paddingBottom: 40 },
   editPhotoSection: { alignItems: 'center', marginBottom: 20 },
   editPhotoCircle: {
@@ -1242,7 +1244,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
   },
-  changePhotoLabel: { color: theme.colors.accent, fontSize: 13, fontWeight: '600' },
+  changePhotoLabel: { color: theme.colors.accentText, fontSize: 13, fontWeight: '600' },
   fieldLabel: { color: theme.colors.secondary, fontSize: 12, fontWeight: '700', marginBottom: 6, marginTop: 12 },
   labelWithCounter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, marginBottom: 6 },
   counterText: { color: theme.colors.secondary, fontSize: 12 },
@@ -1256,7 +1258,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.line,
   },
-  atSign: { color: theme.colors.accent, fontSize: 16, fontWeight: '700', marginRight: 6 },
+  atSign: { color: theme.colors.accentText, fontSize: 16, fontWeight: '700', marginRight: 6 },
   fieldInput: {
     flex: 1,
     height: '100%',
@@ -1289,7 +1291,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.accent,
   },
   styleChipOptionText: { color: theme.colors.secondary, fontSize: 12, fontWeight: '600' },
-  styleChipOptionTextActive: { color: theme.colors.accent, fontWeight: '700' },
+  styleChipOptionTextActive: { color: theme.colors.accentText, fontWeight: '700' },
   loginSettingsShortcut: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1301,7 +1303,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.line,
   },
-  loginSettingsShortcutText: { flex: 1, color: theme.colors.accent, fontSize: 13, fontWeight: '600' },
+  loginSettingsShortcutText: { flex: 1, color: theme.colors.accentText, fontSize: 13, fontWeight: '600' },
 
   // OUTROS MODAIS
   modalOverlay: { flex: 1, backgroundColor: 'transparent', justifyContent: 'center', alignItems: 'center', padding: 20 },
@@ -1343,7 +1345,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.sm,
     gap: 6,
   },
-  postDetailChipText: { color: theme.colors.accent, fontSize: 12, fontWeight: '700' },
+  postDetailChipText: { color: theme.colors.accentText, fontSize: 12, fontWeight: '700' },
   followUserRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1375,3 +1377,4 @@ const styles = StyleSheet.create({
   },
   skeletonTextCol: { flex: 1, justifyContent: 'center', gap: 8, paddingVertical: 12, paddingRight: 12 },
 });
+}
