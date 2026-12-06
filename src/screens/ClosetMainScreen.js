@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   StatusBar, SafeAreaView
@@ -7,13 +7,13 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import BottomNav from '../components/BottomNav';
 import Skeleton from '../components/Skeleton';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 
 // ── INFRAESTRUTURA DO GOOGLE CLOUD ─────────────────────────────────────────
 import { db } from '../database/firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 
-function ArchiveSkeletonRows() {
+function ArchiveSkeletonRows({ styles }) {
   return (
     <View style={{ paddingTop: 12 }}>
       {[0, 1, 2, 3].map((key) => (
@@ -30,6 +30,8 @@ function ArchiveSkeletonRows() {
 }
 
 export default function ClosetMainScreen({ navigation }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const { user } = useAuth();
   const secureUserId = user?.uid || user?.id;
 
@@ -73,7 +75,7 @@ export default function ClosetMainScreen({ navigation }) {
   return (
     <View style={styles.outerContainer}>
       <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
+        <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} translucent backgroundColor="transparent" />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
 
@@ -87,7 +89,7 @@ export default function ClosetMainScreen({ navigation }) {
             style={styles.addBtnFloating}
             onPress={() => navigation.navigate('ClosetScreen')} // Atalho dinâmico para gerenciar/criar novas abas
           >
-            <MaterialCommunityIcons name="plus" size={30} color="#fff" />
+            <MaterialCommunityIcons name="plus" size={30} color={theme.colors.white} />
           </TouchableOpacity>
         </View>
 
@@ -99,7 +101,7 @@ export default function ClosetMainScreen({ navigation }) {
         </View>
 
         {loading ? (
-          <ArchiveSkeletonRows />
+          <ArchiveSkeletonRows styles={styles} />
         ) : (
           <View style={styles.listContainer}>
             {categories.map((cat) => (
@@ -115,7 +117,7 @@ export default function ClosetMainScreen({ navigation }) {
                   <Text style={styles.archiveName} numberOfLines={1}>{cat.nome}</Text>
                   <Text style={styles.archiveMeta}>Ver coleção</Text>
                 </View>
-                <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.accent} />
+                <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.accentText} />
               </TouchableOpacity>
             ))}
 
@@ -125,13 +127,13 @@ export default function ClosetMainScreen({ navigation }) {
               onPress={() => navigation.navigate('ClosetScreen')}
             >
               <View style={styles.archiveThumb}>
-                <MaterialCommunityIcons name="hanger" size={28} color={theme.colors.accent} />
+                <MaterialCommunityIcons name="hanger" size={28} color={theme.colors.accentText} />
               </View>
               <View style={styles.archiveInfo}>
                 <Text style={styles.archiveName}>Peças Individuais</Text>
                 <Text style={styles.archiveMeta} numberOfLines={2}>Explore seu inventário completo por estações</Text>
               </View>
-              <MaterialCommunityIcons name="arrow-right" size={24} color={theme.colors.accent} />
+              <MaterialCommunityIcons name="arrow-right" size={24} color={theme.colors.accentText} />
             </TouchableOpacity>
           </View>
         )}
@@ -143,13 +145,14 @@ export default function ClosetMainScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) {
+  return StyleSheet.create({
   outerContainer: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   container: { flex: 1, width: '100%', maxWidth: 480, backgroundColor: theme.colors.paper, position: 'relative', overflow: 'hidden' },
   scrollContent: { paddingBottom: 100 },
   headerHero: { width: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   heroTextContainer: { padding: 30, paddingBottom: 8, flex: 1 },
-  heroTitle: { color: theme.colors.purple, fontSize: 32, fontWeight: 'bold' },
+  heroTitle: { color: theme.colors.purpleText, fontSize: 32, fontWeight: 'bold' },
   heroSubtitle: { color: theme.colors.secondary, fontSize: 16, marginTop: 4 },
   addBtnFloating: { backgroundColor: theme.colors.purple, width: 56, height: 56, borderRadius: 28, justifyContent: 'center', alignItems: 'center', marginRight: 30, marginBottom: 8 },
 
@@ -186,4 +189,5 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginBottom: 12,
   },
-});
+  });
+}
