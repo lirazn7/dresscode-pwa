@@ -1,16 +1,18 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar,
   KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Pressable, ScrollView
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import DressCodeLogo from '../components/DressCodeLogo';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { auth, db } from '../database/firebase';
 
 export default function ForgotPasswordScreen({ navigation }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const [email, setEmail] = useState('');
   const [resolvedTargetEmail, setResolvedTargetEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -55,16 +57,16 @@ export default function ForgotPasswordScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <View style={styles.responsiveContainer}>
-        <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
+        <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} translucent backgroundColor="transparent" />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboardView}>
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-              <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.accent} />
+              <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.accentText} />
               <Text style={styles.backText}>Voltar</Text>
             </TouchableOpacity>
 
             <View style={styles.header}>
-              <DressCodeLogo size={110} color={theme.colors.purple} showWordmark />
+              <DressCodeLogo size={110} color={theme.colors.logo} showWordmark />
               <Text style={styles.title}>Recuperar senha</Text>
               <Text style={styles.subtitle}>
                 {sent
@@ -97,7 +99,7 @@ export default function ForgotPasswordScreen({ navigation }) {
 
                 <TouchableOpacity style={styles.mainBtn} onPress={handleSendReset} disabled={loading}>
                   {loading ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color={theme.colors.white} />
                   ) : (
                     <Text style={styles.btnText}>ENVIAR LINK DE RECUPERAÇÃO</Text>
                   )}
@@ -106,7 +108,7 @@ export default function ForgotPasswordScreen({ navigation }) {
             ) : (
               <View style={styles.card}>
                 <View style={styles.successIcon}>
-                  <MaterialCommunityIcons name="email-check-outline" size={48} color={theme.colors.accent} />
+                  <MaterialCommunityIcons name="email-check-outline" size={48} color={theme.colors.accentText} />
                 </View>
                 <Text style={styles.successEmail}>{resolvedTargetEmail || email.trim().toLowerCase()}</Text>
                 <Text style={styles.successHint}>
@@ -127,7 +129,8 @@ export default function ForgotPasswordScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
@@ -139,7 +142,7 @@ const styles = StyleSheet.create({
   },
   keyboardView: { flex: 1, paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 20 : (Platform.OS === 'ios' ? 50 : 30) },
   backBtn: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
-  backText: { color: theme.colors.accent, fontSize: 16, marginLeft: 4 },
+  backText: { color: theme.colors.accentText, fontSize: 16, marginLeft: 4 },
   header: { alignItems: 'center', marginBottom: 30 },
   title: { color: theme.colors.ink, fontSize: 24, fontWeight: 'bold', marginBottom: 10, marginTop: 12 },
   subtitle: { color: theme.colors.secondary, fontSize: 14, textAlign: 'center', lineHeight: 22, paddingHorizontal: 10 },
@@ -180,10 +183,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  btnText: { color: '#fff', fontWeight: 'bold', fontSize: 14, letterSpacing: 0.5 },
+  btnText: { color: theme.colors.white, fontWeight: 'bold', fontSize: 14, letterSpacing: 0.5 },
   successIcon: { alignItems: 'center', marginBottom: 15 },
-  successEmail: { color: theme.colors.accent, fontSize: 16, fontWeight: 'bold', textAlign: 'center', marginBottom: 12 },
+  successEmail: { color: theme.colors.accentText, fontSize: 16, fontWeight: 'bold', textAlign: 'center', marginBottom: 12 },
   successHint: { color: theme.colors.secondary, fontSize: 13, textAlign: 'center', lineHeight: 20, marginBottom: 24 },
   resendBtn: { marginTop: 16, alignItems: 'center' },
   resendText: { color: theme.colors.secondary, fontSize: 13, textDecorationLine: 'underline' },
-});
+  });
+}
