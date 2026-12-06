@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 import { useReducedMotion, motionTokens } from '../motion';
 
 
@@ -63,6 +63,8 @@ function useModalEnter(visible) {
 const DISMISSED_KEY = 'dresscode_pwa_banner_dismissed';
 
 export default function PWAInstallPrompt() {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [visible, setVisible] = useState(false);
   const { backdropOpacity, contentStyle } = useModalEnter(visible && !!deferredPrompt);
@@ -134,7 +136,7 @@ export default function PWAInstallPrompt() {
             </TouchableOpacity>
           </View>
           <View style={styles.body}>
-            <MaterialCommunityIcons name="cellphone-arrow-down" size={24} color={theme.colors.accent} />
+            <MaterialCommunityIcons name="cellphone-arrow-down" size={24} color={theme.colors.accentText} />
             <Text style={styles.text}>
               Adicione o DressCode à tela inicial para abrir o app como instalado, sem passar pelo navegador.
             </Text>
@@ -162,7 +164,8 @@ export default function PWAInstallPrompt() {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'transparent',
@@ -234,7 +237,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   installText: {
-    color: '#fff',
+    color: theme.colors.white,
     fontSize: 14,
     fontWeight: 'bold',
   },
@@ -248,4 +251,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-});
+  });
+}
