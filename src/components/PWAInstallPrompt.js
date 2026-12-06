@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import theme from '../theme';
 
 const DISMISSED_KEY = 'dresscode_pwa_banner_dismissed';
 
@@ -56,84 +56,135 @@ export default function PWAInstallPrompt() {
   };
 
   return (
-    <View style={styles.wrapper} pointerEvents="box-none">
-      <View style={styles.banner}>
-        <View style={styles.left}>
-          <MaterialCommunityIcons name="cellphone-arrow-down" size={20} color="#ddb7ff" />
-          <Text style={styles.text} numberOfLines={1}>
-            Instale o DressCode na tela inicial
-          </Text>
-        </View>
-
-        <View style={styles.right}>
-          <TouchableOpacity onPress={handleInstall} activeOpacity={0.85}>
-            <LinearGradient colors={['#ba7ef4', '#4b0082']} style={styles.installBtn}>
+    <Modal visible transparent animationType="slide" onRequestClose={handleDismiss}>
+      <View style={styles.overlay}>
+        <Pressable style={StyleSheet.absoluteFillObject} onPress={handleDismiss} />
+        <View style={styles.sheet}>
+          <View style={styles.dragHandle} />
+          <View style={styles.header}>
+            <Text style={styles.title}>Instale o DressCode</Text>
+            <TouchableOpacity
+              onPress={handleDismiss}
+              style={styles.closeBtn}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityLabel="Fechar convite de instalação"
+            >
+              <MaterialCommunityIcons name="close" size={20} color={theme.colors.secondary} />
+            </TouchableOpacity>
+          </View>
+          <View style={styles.body}>
+            <MaterialCommunityIcons name="cellphone-arrow-down" size={24} color={theme.colors.accent} />
+            <Text style={styles.text}>
+              Adicione o DressCode à tela inicial para abrir o app como instalado, sem passar pelo navegador.
+            </Text>
+          </View>
+          <View style={styles.actions}>
+            <TouchableOpacity
+              onPress={handleInstall}
+              style={styles.installBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Instalar o DressCode"
+            >
               <Text style={styles.installText}>Instalar</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleDismiss} style={styles.closeBtn}>
-            <MaterialCommunityIcons name="close" size={18} color="#978d9d" />
-          </TouchableOpacity>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleDismiss}
+              style={styles.dismissBtn}
+              accessibilityLabel="Agora não"
+            >
+              <Text style={styles.dismissText}>Agora não</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
-    </View>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
-    position: 'fixed',
-    top: 10,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    zIndex: 9999,
-    paddingHorizontal: 12,
-  },
-  banner: {
-    width: '100%',
-    maxWidth: 456,
-    backgroundColor: 'rgba(22, 13, 34, 0.96)',
-    borderRadius: 999,
-    paddingVertical: 8,
-    paddingLeft: 14,
-    paddingRight: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.22)',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  left: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  overlay: {
     flex: 1,
-    minWidth: 0,
+    backgroundColor: 'rgba(5, 2, 10, 0.68)',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
+  sheet: {
+    width: '100%',
+    maxWidth: 480,
+    backgroundColor: theme.colors.card,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderColor: theme.colors.line,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: Platform.OS === 'ios' ? 24 : 14,
+  },
+  dragHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: theme.colors.line,
+    alignSelf: 'center',
+    marginBottom: 10,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.line,
+  },
+  title: {
+    color: theme.colors.ink,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  closeBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: theme.colors.line,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  body: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    paddingVertical: 16,
   },
   text: {
-    color: '#e5e2e1',
-    fontSize: 12,
-    fontWeight: '600',
-    flexShrink: 1,
+    color: theme.colors.secondary,
+    fontSize: 14,
+    lineHeight: 20,
+    flex: 1,
   },
-  right: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+  actions: {
+    gap: 4,
   },
   installBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
+    backgroundColor: theme.colors.purple,
+    minHeight: 44,
+    borderRadius: theme.radius.md,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   installText: {
     color: '#fff',
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: 'bold',
   },
-  closeBtn: {
-    padding: 4,
+  dismissBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  dismissText: {
+    color: theme.colors.secondary,
+    fontSize: 14,
+    fontWeight: '700',
   },
 });
