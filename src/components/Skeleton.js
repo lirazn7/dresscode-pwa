@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated } from 'react-native';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 import { motionTokens, useReducedMotion } from '../motion';
 
 // Placeholder de carregamento (skeleton) no tema claro — P1-14.
@@ -8,8 +8,10 @@ import { motionTokens, useReducedMotion } from '../motion';
 // Para uma linha-arquivo: <Skeleton width={96} height={96} borderRadius={8} />
 // + <Skeleton width="60%" height={14} /> e <Skeleton width="40%" height={12} />.
 // Shimmer em loop na opacity (0.55→1); estático se reduced motion.
-export default function Skeleton({ width = '100%', height = 16, borderRadius = theme.radius.sm, style }) {
+export default function Skeleton({ width = '100%', height = 16, borderRadius, style }) {
+  const theme = useTheme();
   const reduced = useReducedMotion();
+  const resolvedBorderRadius = borderRadius ?? theme.radius.sm;
   const opacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export default function Skeleton({ width = '100%', height = 16, borderRadius = t
         {
           width,
           height,
-          borderRadius,
+          borderRadius: resolvedBorderRadius,
           backgroundColor: theme.colors.lilacBg,
           opacity,
         },
