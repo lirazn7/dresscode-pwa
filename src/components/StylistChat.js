@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -16,7 +16,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../contexts/AuthContext';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 import { getUserClosetItems } from '../services/closetService';
 import { getStylistSuggestion } from '../services/aiService';
 import { useReducedMotion, motionTokens, PressFeedback } from '../motion';
@@ -98,6 +98,8 @@ function useModalEnter(visible) {
 
 
 export default function StylistChat({ currentRouteName }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const { user } = useAuth();
   const secureUserId = user?.uid || user?.id;
 
@@ -237,7 +239,7 @@ export default function StylistChat({ currentRouteName }) {
                             onPress={() => handleSend(prompt)}
                             disabled={loading}
                           >
-                            <MaterialCommunityIcons name="auto-fix" size={14} color={theme.colors.accent} />
+                            <MaterialCommunityIcons name="auto-fix" size={14} color={theme.colors.accentText} />
                             <Text style={styles.quickChipText}>{prompt}</Text>
                           </TouchableOpacity>
                         ))}
@@ -260,7 +262,7 @@ export default function StylistChat({ currentRouteName }) {
                 ListFooterComponent={
                   loading ? (
                     <View style={styles.loadingRow}>
-                      <ActivityIndicator size="small" color={theme.colors.accent} />
+                      <ActivityIndicator size="small" color={theme.colors.accentText} />
                       <Text style={styles.loadingText}>Analisando seu closet...</Text>
                     </View>
                   ) : null
@@ -305,7 +307,8 @@ export default function StylistChat({ currentRouteName }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) {
+  return StyleSheet.create({
   fabHostFrame: {
     position: 'absolute',
     top: 0,
@@ -476,4 +479,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sendBtnDisabled: { opacity: 0.4 },
-});
+  });
+}
