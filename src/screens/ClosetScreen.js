@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View, Text, StyleSheet, FlatList, Image,
   TouchableOpacity, Modal, TextInput, Alert,
@@ -9,7 +9,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { encodeUriToBase64DataUrl } from '../utils/imageHelper';
 import BottomNav from '../components/BottomNav';
 import Skeleton from '../components/Skeleton';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 
 // ── INFRAESTRUTURA DO GOOGLE CLOUD ─────────────────────────────────────────
 import { db } from '../database/firebase';
@@ -18,7 +18,7 @@ import {
 } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
 
-function ArchiveSkeletonRows() {
+function ArchiveSkeletonRows({ styles }) {
   return (
     <View style={{ paddingTop: 12 }}>
       {[0, 1, 2, 3].map((key) => (
@@ -35,6 +35,8 @@ function ArchiveSkeletonRows() {
 }
 
 export default function ClosetScreen({ navigation }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const { user } = useAuth();
   const secureUserId = user?.uid || user?.id;
 
@@ -217,14 +219,14 @@ export default function ClosetScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.responsiveContainer}>
-        <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
+        <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} translucent backgroundColor="transparent" />
 
         <View style={styles.topBar}>
           {viewMode === 'home' ? (
             <View style={{ width: 28 }} />
           ) : (
             <TouchableOpacity onPress={handleBack} style={{ padding: 2 }}>
-              <MaterialCommunityIcons name="arrow-left" size={26} color={theme.colors.purple} />
+              <MaterialCommunityIcons name="arrow-left" size={26} color={theme.colors.purpleText} />
             </TouchableOpacity>
           )}
           <Text style={styles.topLogo}>Meu Closet</Text>
@@ -235,12 +237,12 @@ export default function ClosetScreen({ navigation }) {
           }}>
             <MaterialCommunityIcons
               name={(viewMode === 'catalog' || viewMode === 'piece_detail') ? "camera-plus" : "plus-box-outline"}
-              size={26} color={theme.colors.purple}
+              size={26} color={theme.colors.purpleText}
             />
           </TouchableOpacity>
         </View>
 
-        {loading && <ArchiveSkeletonRows />}
+        {loading && <ArchiveSkeletonRows styles={styles} />}
 
         {!loading && viewMode === 'home' && (
           <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -261,7 +263,7 @@ export default function ClosetScreen({ navigation }) {
                     <Text style={styles.archiveName} numberOfLines={1}>{cat.nome}</Text>
                     <Text style={styles.archiveMeta}>Coleção de looks</Text>
                   </View>
-                  <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.accent} />
+                  <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.accentText} />
                 </TouchableOpacity>
               ))}
               {catalogs.length === 0 && (
@@ -269,19 +271,19 @@ export default function ClosetScreen({ navigation }) {
                   style={styles.emptyClosetCard}
                   onPress={() => { setModalTarget('collection'); setShowCreateModal(true); }}
                 >
-                  <MaterialCommunityIcons name="plus-circle-outline" size={28} color={theme.colors.accent} />
+                  <MaterialCommunityIcons name="plus-circle-outline" size={28} color={theme.colors.accentText} />
                   <Text style={styles.emptyClosetText}>Toque para criar sua primeira coleção de looks</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity style={styles.archiveRow} onPress={() => setViewMode('pieces_home')}>
                 <View style={styles.archiveThumb}>
-                  <MaterialCommunityIcons name="hanger" size={28} color={theme.colors.accent} />
+                  <MaterialCommunityIcons name="hanger" size={28} color={theme.colors.accentText} />
                 </View>
                 <View style={styles.archiveInfo}>
                   <Text style={styles.archiveName} numberOfLines={1}>Peças Individuais</Text>
                   <Text style={styles.archiveMeta}>Inventário completo</Text>
                 </View>
-                <MaterialCommunityIcons name="arrow-right" size={20} color={theme.colors.accent} />
+                <MaterialCommunityIcons name="arrow-right" size={20} color={theme.colors.accentText} />
               </TouchableOpacity>
             </View>
           </ScrollView>
@@ -306,7 +308,7 @@ export default function ClosetScreen({ navigation }) {
                     <Text style={styles.archiveName} numberOfLines={1}>{cat.nome}</Text>
                     <Text style={styles.archiveMeta}>Categoria de peças</Text>
                   </View>
-                  <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.accent} />
+                  <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.accentText} />
                 </TouchableOpacity>
               ))}
               {pieceCategories.length === 0 && (
@@ -314,7 +316,7 @@ export default function ClosetScreen({ navigation }) {
                   style={styles.emptyClosetCard}
                   onPress={() => { setModalTarget('piece_cat'); setShowCreateModal(true); }}
                 >
-                  <MaterialCommunityIcons name="plus-circle-outline" size={28} color={theme.colors.accent} />
+                  <MaterialCommunityIcons name="plus-circle-outline" size={28} color={theme.colors.accentText} />
                   <Text style={styles.emptyClosetText}>Crie categorias (Ex: Camisetas, Tênis, Casacos)</Text>
                 </TouchableOpacity>
               )}
@@ -335,7 +337,7 @@ export default function ClosetScreen({ navigation }) {
             }
             ListEmptyComponent={
               <TouchableOpacity style={[styles.emptyClosetCard, { marginHorizontal: 20 }]} onPress={handlePickImage}>
-                <MaterialCommunityIcons name="camera-plus-outline" size={32} color={theme.colors.accent} />
+                <MaterialCommunityIcons name="camera-plus-outline" size={32} color={theme.colors.accentText} />
                 <Text style={styles.emptyClosetText}>Nenhuma peça ainda. Toque para adicionar uma foto!</Text>
               </TouchableOpacity>
             }
@@ -393,7 +395,8 @@ export default function ClosetScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
@@ -404,7 +407,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 16 : (Platform.OS === 'ios' ? 50 : 35), paddingBottom: 20, width: '100%' },
-  topLogo: { color: theme.colors.purple, fontSize: 18, fontWeight: 'bold' },
+  topLogo: { color: theme.colors.purpleText, fontSize: 18, fontWeight: 'bold' },
   emptyClosetCard: {
     width: '100%',
     backgroundColor: theme.colors.card,
@@ -425,7 +428,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: { paddingBottom: 150 },
   heroSection: { padding: 30, paddingTop: 10 },
-  heroTitle: { color: theme.colors.purple, fontSize: 32, fontWeight: 'bold' },
+  heroTitle: { color: theme.colors.purpleText, fontSize: 32, fontWeight: 'bold' },
   heroSub: { color: theme.colors.secondary, fontSize: 16 },
   sectionDivider: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginVertical: 20 },
   dividerLine: { flex: 1, height: 1, backgroundColor: theme.colors.line },
@@ -462,7 +465,7 @@ const styles = StyleSheet.create({
   },
   listContent: { paddingBottom: 120, paddingTop: 12, paddingHorizontal: 20 },
   detailHeader: { padding: 24, paddingHorizontal: 4 },
-  detailTitle: { color: theme.colors.purple, fontSize: 28, fontWeight: 'bold' },
+  detailTitle: { color: theme.colors.purpleText, fontSize: 28, fontWeight: 'bold' },
   detailSub: { color: theme.colors.secondary, fontSize: 12 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center', padding: 25 },
   modalContent: { width: '100%', maxWidth: 420, backgroundColor: theme.colors.card, borderRadius: 16, padding: 25, borderWidth: 1, borderColor: theme.colors.line },
@@ -473,5 +476,6 @@ const styles = StyleSheet.create({
   textInput: { backgroundColor: theme.colors.card, color: theme.colors.ink, fontSize: 16, borderRadius: 12, height: 52, paddingHorizontal: 15, marginBottom: 20, borderWidth: 1, borderColor: theme.colors.line, outlineStyle: 'none' },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 25 },
   saveBtn: { backgroundColor: theme.colors.purple, paddingHorizontal: 25, paddingVertical: 12, borderRadius: 12 },
-  saveBtnText: { color: '#fff', fontWeight: 'bold' }
-});
+  saveBtnText: { color: theme.colors.white, fontWeight: 'bold' }
+  });
+}
