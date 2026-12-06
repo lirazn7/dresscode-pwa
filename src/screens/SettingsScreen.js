@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -28,13 +28,16 @@ import {
 import { doc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../database/firebase';
 import { useAuth } from '../contexts/AuthContext';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 import {
   sanitizeUsernameInput,
   saveUserProfileChanges,
 } from '../services/userService';
 
 export default function SettingsScreen({ navigation }) {
+  const theme = useTheme();
+  const { mode, setMode } = theme;
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const { user, signOut, updateUserSession, refreshUser } = useAuth();
   const userId = user?.uid || user?.id;
 
@@ -222,7 +225,7 @@ export default function SettingsScreen({ navigation }) {
   return (
     <View style={styles.outerContainer}>
       <SafeAreaView style={styles.responsiveContainer}>
-        <StatusBar barStyle="dark-content" />
+        <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
 
         {/* HEADER */}
         <View style={styles.topBar}>
@@ -235,7 +238,7 @@ export default function SettingsScreen({ navigation }) {
             }
             accessibilityLabel="Voltar"
           >
-            <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.accent} />
+            <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.accentText} />
             <Text style={styles.backText}>Voltar</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Configurações e Conta</Text>
@@ -253,7 +256,7 @@ export default function SettingsScreen({ navigation }) {
               {user?.avatar_url ? (
                 <Image source={{ uri: user.avatar_url }} style={styles.accountAvatar} />
               ) : (
-                <MaterialCommunityIcons name="account" size={30} color={theme.colors.accent} />
+                <MaterialCommunityIcons name="account" size={30} color={theme.colors.accentText} />
               )}
             </View>
             <View style={{ flex: 1 }}>
@@ -261,12 +264,12 @@ export default function SettingsScreen({ navigation }) {
               <Text style={styles.accountHandle}>@{user?.username || 'user'}</Text>
               <View style={styles.providerBadgesRow}>
                 <View style={styles.providerBadge}>
-                  <MaterialCommunityIcons name="at" size={12} color={theme.colors.accent} />
+                  <MaterialCommunityIcons name="at" size={12} color={theme.colors.accentText} />
                   <Text style={styles.providerBadgeText}>Login com @ ativo</Text>
                 </View>
                 {hasGoogleProvider && (
                   <View style={styles.providerBadge}>
-                    <MaterialCommunityIcons name="google" size={12} color={theme.colors.accent} />
+                    <MaterialCommunityIcons name="google" size={12} color={theme.colors.accentText} />
                     <Text style={styles.providerBadgeText}>Google</Text>
                   </View>
                 )}
@@ -288,7 +291,7 @@ export default function SettingsScreen({ navigation }) {
               }
             >
               <View style={styles.settingIconBox}>
-                <MaterialCommunityIcons name="account-edit-outline" size={20} color={theme.colors.accent} />
+                <MaterialCommunityIcons name="account-edit-outline" size={20} color={theme.colors.accentText} />
               </View>
               <View style={styles.settingTextCol}>
                 <Text style={styles.settingLabel}>Editar Perfil Público</Text>
@@ -307,7 +310,7 @@ export default function SettingsScreen({ navigation }) {
               }}
             >
               <View style={styles.settingIconBox}>
-                <MaterialCommunityIcons name="at" size={20} color={theme.colors.accent} />
+                <MaterialCommunityIcons name="at" size={20} color={theme.colors.accentText} />
               </View>
               <View style={styles.settingTextCol}>
                 <Text style={styles.settingLabel}>Alterar @username</Text>
@@ -320,7 +323,7 @@ export default function SettingsScreen({ navigation }) {
 
             <View style={styles.settingRow}>
               <View style={styles.settingIconBox}>
-                <MaterialCommunityIcons name="tag-heart-outline" size={20} color={theme.colors.accent} />
+                <MaterialCommunityIcons name="tag-heart-outline" size={20} color={theme.colors.accentText} />
               </View>
               <View style={styles.settingTextCol}>
                 <Text style={styles.settingLabel}>Exibir tag de estilo no perfil</Text>
@@ -334,7 +337,7 @@ export default function SettingsScreen({ navigation }) {
                 accessibilityRole="switch"
                 accessibilityState={{ checked: showStyleBadge }}
                 trackColor={{ false: theme.colors.line, true: theme.colors.accent }}
-                thumbColor={showStyleBadge ? '#fff' : theme.colors.secondary}
+                thumbColor={showStyleBadge ? theme.colors.white : theme.colors.secondary}
               />
             </View>
 
@@ -342,7 +345,7 @@ export default function SettingsScreen({ navigation }) {
 
             <View style={styles.settingRow}>
               <View style={styles.settingIconBox}>
-                <MaterialCommunityIcons name="share-variant-outline" size={20} color={theme.colors.accent} />
+                <MaterialCommunityIcons name="share-variant-outline" size={20} color={theme.colors.accentText} />
               </View>
               <View style={styles.settingTextCol}>
                 <Text style={styles.settingLabel}>Compartilhamento externo</Text>
@@ -356,8 +359,52 @@ export default function SettingsScreen({ navigation }) {
                 accessibilityRole="switch"
                 accessibilityState={{ checked: allowShare }}
                 trackColor={{ false: theme.colors.line, true: theme.colors.accent }}
-                thumbColor={allowShare ? '#fff' : theme.colors.secondary}
+                thumbColor={allowShare ? theme.colors.white : theme.colors.secondary}
               />
+            </View>
+          </View>
+
+          {/* SEÇÃO: APARÊNCIA */}
+          <Text style={styles.sectionTitle}>Aparência</Text>
+          <View style={styles.sectionCard}>
+            <View style={styles.settingRow}>
+              <View style={styles.settingIconBox}>
+                <MaterialCommunityIcons name="theme-light-dark" size={20} color={theme.colors.accentText} />
+              </View>
+              <View style={styles.settingTextCol}>
+                <Text style={styles.settingLabel}>Aparência</Text>
+                <Text style={styles.settingSub}>Claro, escuro ou igual ao do aparelho</Text>
+              </View>
+            </View>
+
+            <View style={styles.appearanceSelector}>
+              <TouchableOpacity
+                style={[styles.appearanceOption, mode === 'light' && styles.appearanceOptionSelected]}
+                onPress={() => setMode('light')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: mode === 'light' }}
+              >
+                <MaterialCommunityIcons name="weather-sunny" size={18} color={mode === 'light' ? theme.colors.white : theme.colors.ink} />
+                <Text style={[styles.appearanceOptionText, mode === 'light' && styles.appearanceOptionTextSelected]}>Claro</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.appearanceOption, mode === 'dark' && styles.appearanceOptionSelected]}
+                onPress={() => setMode('dark')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: mode === 'dark' }}
+              >
+                <MaterialCommunityIcons name="moon-waning-crescent" size={18} color={mode === 'dark' ? theme.colors.white : theme.colors.ink} />
+                <Text style={[styles.appearanceOptionText, mode === 'dark' && styles.appearanceOptionTextSelected]}>Escuro</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.appearanceOption, mode === 'system' && styles.appearanceOptionSelected]}
+                onPress={() => setMode('system')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: mode === 'system' }}
+              >
+                <MaterialCommunityIcons name="theme-light-dark" size={18} color={mode === 'system' ? theme.colors.white : theme.colors.ink} />
+                <Text style={[styles.appearanceOptionText, mode === 'system' && styles.appearanceOptionTextSelected]}>Sistema</Text>
+              </TouchableOpacity>
             </View>
           </View>
 
@@ -366,7 +413,7 @@ export default function SettingsScreen({ navigation }) {
           <View style={styles.sectionCard}>
             <TouchableOpacity style={styles.settingRow} onPress={handleCopyUsername}>
               <View style={styles.settingIconBox}>
-                <MaterialCommunityIcons name="card-account-details-outline" size={20} color={theme.colors.accent} />
+                <MaterialCommunityIcons name="card-account-details-outline" size={20} color={theme.colors.accentText} />
               </View>
               <View style={styles.settingTextCol}>
                 <Text style={styles.settingLabel}>Login com @username</Text>
@@ -386,7 +433,7 @@ export default function SettingsScreen({ navigation }) {
               }}
             >
               <View style={styles.settingIconBox}>
-                <MaterialCommunityIcons name="email-edit-outline" size={20} color={theme.colors.accent} />
+                <MaterialCommunityIcons name="email-edit-outline" size={20} color={theme.colors.accentText} />
               </View>
               <View style={styles.settingTextCol}>
                 <Text style={styles.settingLabel}>E-mail de Login</Text>
@@ -409,7 +456,7 @@ export default function SettingsScreen({ navigation }) {
                   }}
                 >
                   <View style={styles.settingIconBox}>
-                    <MaterialCommunityIcons name="lock-check-outline" size={20} color={theme.colors.accent} />
+                    <MaterialCommunityIcons name="lock-check-outline" size={20} color={theme.colors.accentText} />
                   </View>
                   <View style={styles.settingTextCol}>
                     <Text style={styles.settingLabel}>Alterar Senha</Text>
@@ -428,7 +475,7 @@ export default function SettingsScreen({ navigation }) {
               disabled={sendingReset}
             >
               <View style={styles.settingIconBox}>
-                <MaterialCommunityIcons name="email-lock-outline" size={20} color={theme.colors.accent} />
+                <MaterialCommunityIcons name="email-lock-outline" size={20} color={theme.colors.accentText} />
               </View>
               <View style={styles.settingTextCol}>
                 <Text style={styles.settingLabel}>Redefinir Senha por E-mail</Text>
@@ -439,7 +486,7 @@ export default function SettingsScreen({ navigation }) {
                 </Text>
               </View>
               {sendingReset ? (
-                <ActivityIndicator size="small" color={theme.colors.accent} accessibilityLabel="Enviando e-mail de redefinição" />
+                <ActivityIndicator size="small" color={theme.colors.accentText} accessibilityLabel="Enviando e-mail de redefinição" />
               ) : (
                 <MaterialCommunityIcons name="send-outline" size={19} color={theme.colors.secondary} />
               )}
@@ -456,7 +503,7 @@ export default function SettingsScreen({ navigation }) {
                   onPress={() => navigation.navigate('Admin')}
                 >
                   <View style={styles.settingIconBox}>
-                    <MaterialCommunityIcons name="shield-crown-outline" size={20} color={theme.colors.accent} />
+                    <MaterialCommunityIcons name="shield-crown-outline" size={20} color={theme.colors.accentText} />
                   </View>
                   <View style={styles.settingTextCol}>
                     <Text style={styles.settingLabel}>Painel do Administrador</Text>
@@ -519,7 +566,7 @@ export default function SettingsScreen({ navigation }) {
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.saveBtn} onPress={handleSaveUsername} disabled={savingUsername}>
                     {savingUsername ? (
-                      <ActivityIndicator size="small" color="#fff" accessibilityLabel="Salvando @username" />
+                      <ActivityIndicator size="small" color={theme.colors.white} accessibilityLabel="Salvando @username" />
                     ) : (
                       <Text style={styles.saveBtnText}>Salvar @</Text>
                     )}
@@ -576,7 +623,7 @@ export default function SettingsScreen({ navigation }) {
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.saveBtn} onPress={handleSaveEmail} disabled={savingEmail}>
                     {savingEmail ? (
-                      <ActivityIndicator size="small" color="#fff" accessibilityLabel="Solicitando troca de e-mail" />
+                      <ActivityIndicator size="small" color={theme.colors.white} accessibilityLabel="Solicitando troca de e-mail" />
                     ) : (
                       <Text style={styles.saveBtnText}>Continuar</Text>
                     )}
@@ -647,7 +694,7 @@ export default function SettingsScreen({ navigation }) {
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.saveBtn} onPress={handleSavePassword} disabled={savingPassword}>
                     {savingPassword ? (
-                      <ActivityIndicator size="small" color="#fff" accessibilityLabel="Atualizando senha" />
+                      <ActivityIndicator size="small" color={theme.colors.white} accessibilityLabel="Atualizando senha" />
                     ) : (
                       <Text style={styles.saveBtnText}>Atualizar Senha</Text>
                     )}
@@ -661,7 +708,8 @@ export default function SettingsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) {
+  return StyleSheet.create({
   outerContainer: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
@@ -683,7 +731,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.paper,
   },
   backBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 44, minWidth: 44 },
-  backText: { color: theme.colors.accent, fontSize: 16, marginLeft: 4 },
+  backText: { color: theme.colors.accentText, fontSize: 16, marginLeft: 4 },
   headerTitle: { color: theme.colors.ink, fontSize: 17, fontWeight: '700', flex: 1, textAlign: 'center' },
   scrollContent: { padding: 18, paddingBottom: 48 },
   accountSummaryCard: {
@@ -710,7 +758,7 @@ const styles = StyleSheet.create({
   },
   accountAvatar: { width: '100%', height: '100%' },
   accountName: { color: theme.colors.ink, fontSize: 16, fontWeight: '700' },
-  accountHandle: { color: theme.colors.accent, fontSize: 13, marginTop: 2 },
+  accountHandle: { color: theme.colors.accentText, fontSize: 13, marginTop: 2 },
   providerBadgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   providerBadge: {
     flexDirection: 'row',
@@ -723,7 +771,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.line,
   },
-  providerBadgeText: { color: theme.colors.accent, fontSize: 12, fontWeight: '600' },
+  providerBadgeText: { color: theme.colors.accentText, fontSize: 12, fontWeight: '600' },
   sectionTitle: {
     color: theme.colors.secondary,
     fontSize: 12,
@@ -757,6 +805,30 @@ const styles = StyleSheet.create({
   settingTextCol: { flex: 1 },
   settingLabel: { color: theme.colors.ink, fontSize: 14, fontWeight: '600' },
   settingSub: { color: theme.colors.secondary, fontSize: 12, marginTop: 2, lineHeight: 16 },
+  appearanceSelector: {
+    flexDirection: 'row',
+    backgroundColor: theme.colors.paper,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+    padding: 4,
+    gap: 4,
+    marginHorizontal: 15,
+    marginTop: 4,
+    marginBottom: 14,
+  },
+  appearanceOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
+    borderRadius: theme.radius.sm,
+    gap: 6,
+  },
+  appearanceOptionSelected: { backgroundColor: theme.colors.purple },
+  appearanceOptionText: { color: theme.colors.ink, fontSize: 13, fontWeight: '600' },
+  appearanceOptionTextSelected: { color: theme.colors.white },
   switchStateText: { color: theme.colors.secondary, fontSize: 12, fontWeight: '600' },
   rowDivider: { height: 1, backgroundColor: theme.colors.line, marginLeft: 63 },
   versionFooter: { color: theme.colors.secondary, fontSize: 12, textAlign: 'center', marginTop: 6 },
@@ -796,7 +868,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.line,
   },
-  atPrefix: { color: theme.colors.accent, fontSize: 17, fontWeight: '700', marginRight: 6 },
+  atPrefix: { color: theme.colors.accentText, fontSize: 17, fontWeight: '700', marginRight: 6 },
   modalInput: {
     flex: 1,
     height: '100%',
@@ -819,5 +891,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  saveBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 14 },
-});
+  saveBtnText: { color: theme.colors.white, fontWeight: 'bold', fontSize: 14 },
+  });
+}
