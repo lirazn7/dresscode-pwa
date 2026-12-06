@@ -1,16 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity, StatusBar, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import BottomNav from '../components/BottomNav';
 import DressCodeLogo from '../components/DressCodeLogo';
 import Skeleton from '../components/Skeleton';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 
 // ── INFRAESTRUTURA DO GOOGLE CLOUD ─────────────────────────────────────────
 import { db } from '../database/firebase';
 import { collection, getDocs, query, where, orderBy } from 'firebase/firestore';
 
-function ArchiveSkeletonRows() {
+function ArchiveSkeletonRows({ styles }) {
   return (
     <View style={{ paddingTop: 12 }}>
       {[0, 1, 2, 3].map((key) => (
@@ -27,6 +27,8 @@ function ArchiveSkeletonRows() {
 }
 
 export default function ClosetCategoryScreen({ route, navigation }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const { category } = route.params;
 
   const [items, setItems] = useState([]);
@@ -74,7 +76,7 @@ export default function ClosetCategoryScreen({ route, navigation }) {
   return (
     <View style={styles.outerContainer}>
       <View style={styles.container}>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
 
       {/* HEADER DINÂMICO */}
       <View style={styles.topBar}>
@@ -83,21 +85,21 @@ export default function ClosetCategoryScreen({ route, navigation }) {
           onPress={() => navigation.goBack()}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
-          <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.accent} />
+          <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.accentText} />
           <Text style={styles.backText}>Voltar</Text>
         </TouchableOpacity>
-        <DressCodeLogo size={48} color={theme.colors.purple} />
+        <DressCodeLogo size={48} color={theme.colors.logo} />
         <TouchableOpacity
           style={styles.refreshBtn}
           onPress={fetchCategoryItems}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
-          <MaterialCommunityIcons name="refresh" size={26} color={theme.colors.purple} />
+          <MaterialCommunityIcons name="refresh" size={26} color={theme.colors.purpleText} />
         </TouchableOpacity>
       </View>
 
       {loading ? (
-        <ArchiveSkeletonRows />
+        <ArchiveSkeletonRows styles={styles} />
       ) : (
         <FlatList
           data={items}
@@ -113,7 +115,7 @@ export default function ClosetCategoryScreen({ route, navigation }) {
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <MaterialCommunityIcons name="hanger" size={60} color={theme.colors.line} />
+              <MaterialCommunityIcons name="hanger" size={60} color={theme.colors.emptyIcon} />
               <Text style={styles.emptyText}>Nenhum item salvo nesta coleção.</Text>
             </View>
           }
@@ -134,16 +136,17 @@ export default function ClosetCategoryScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) {
+  return StyleSheet.create({
   outerContainer: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   container: { flex: 1, width: '100%', maxWidth: 480, backgroundColor: theme.colors.paper, position: 'relative', overflow: 'hidden' },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 16 : (Platform.OS === 'ios' ? 50 : 35), paddingBottom: 12 },
   backBtn: { flexDirection: 'row', alignItems: 'center', padding: 12, marginLeft: -12 },
-  backText: { color: theme.colors.accent, fontSize: 16, marginLeft: 4 },
+  backText: { color: theme.colors.accentText, fontSize: 16, marginLeft: 4 },
   refreshBtn: { padding: 12, marginRight: -12 },
   listContent: { paddingBottom: 120, paddingHorizontal: 20 },
   titleArea: { paddingVertical: 20, marginBottom: 10 },
-  categoryTitle: { color: theme.colors.purple, fontSize: 30, fontWeight: 'bold' },
+  categoryTitle: { color: theme.colors.purpleText, fontSize: 30, fontWeight: 'bold' },
   countBadge: { marginTop: 5 },
   countText: { color: theme.colors.secondary, fontSize: 12 },
 
@@ -171,4 +174,5 @@ const styles = StyleSheet.create({
 
   emptyContainer: { alignItems: 'center', justifyContent: 'center', marginTop: 60, paddingHorizontal: 40 },
   emptyText: { color: theme.colors.secondary, fontSize: 14, textAlign: 'center', marginTop: 15 }
-});
+  });
+}
