@@ -75,6 +75,8 @@ export default function ForgotPasswordScreen({ navigation }) {
 
             {!sent ? (
               <View style={styles.card}>
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>E-mail ou @username</Text>
                 <Pressable style={styles.inputWrapper} onPress={() => emailRef.current?.focus()}>
                   <MaterialCommunityIcons name="account-circle-outline" size={20} color={theme.colors.secondary} style={styles.iconStyle} />
                   <TextInput
@@ -91,6 +93,7 @@ export default function ForgotPasswordScreen({ navigation }) {
                     onSubmitEditing={handleSendReset}
                   />
                 </Pressable>
+                </View>
 
                 <TouchableOpacity style={styles.mainBtn} onPress={handleSendReset} disabled={loading}>
                   {loading ? (
@@ -155,10 +158,18 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 14,
     height: 52,
-    marginBottom: 20,
+    marginBottom: 0,
     borderWidth: 1,
     borderColor: theme.colors.line,
-    cursor: 'text',
+  },
+  fieldGroup: {
+    marginBottom: 20,
+  },
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: theme.colors.secondary,
+    marginBottom: 6,
   },
   iconStyle: { marginRight: 10 },
   input: { flex: 1, height: '100%', paddingVertical: 0, color: theme.colors.ink, fontSize: 16, outlineStyle: 'none', backgroundColor: 'transparent' },
