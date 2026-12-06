@@ -11,7 +11,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Animated,
-  Dimensions,
+  Easing,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -19,6 +19,7 @@ import { useAuth } from '../contexts/AuthContext';
 import theme from '../theme';
 import { getUserClosetItems } from '../services/closetService';
 import { getStylistSuggestion } from '../services/aiService';
+import { useReducedMotion, motionTokens, PressFeedback } from '../motion';
 
 const GREETINGS = [
   'Para onde você vai hoje?',
@@ -40,7 +41,61 @@ const QUICK_PROMPTS = [
 
 const SESSION_GREETING_KEY = '@dresscode_stylist_greeting';
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+const ENTER_DURATION = 250;
+
+// Entrada padrão dos modais/sheets: conteúdo sobe 24→0 com fade (250ms) e
+// backdrop faz fade (200ms). Saída instantânea (o Modal fecha direto).
+// Sem animação com reduced motion.
+function useModalEnter(visible) {
+  const reducedMotion = useReducedMotion();
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const contentOpacity = useRef(new Animated.Value(0)).current;
+  const contentTranslateY = useRef(new Animated.Value(24)).current;
+
+  useEffect(() => {
+    if (!visible) {
+      backdropOpacity.setValue(0);
+      contentOpacity.setValue(0);
+      contentTranslateY.setValue(24);
+      return;
+    }
+    if (reducedMotion) {
+      backdropOpacity.setValue(1);
+      contentOpacity.setValue(1);
+      contentTranslateY.setValue(0);
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(backdropOpacity, {
+        toValue: 1,
+        duration: motionTokens.durations.fade,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentOpacity, {
+        toValue: 1,
+        duration: ENTER_DURATION,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentTranslateY, {
+        toValue: 0,
+        duration: ENTER_DURATION,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [visible, reducedMotion, backdropOpacity, contentOpacity, contentTranslateY]);
+
+  return {
+    backdropOpacity,
+    contentStyle: {
+      opacity: contentOpacity,
+      transform: [{ translateY: contentTranslateY }],
+    },
+  };
+}
+
 
 export default function StylistChat({ currentRouteName }) {
   const { user } = useAuth();
@@ -52,7 +107,7 @@ export default function StylistChat({ currentRouteName }) {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [closetSummary, setClosetSummary] = useState('');
-  const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+  const { backdropOpacity, contentStyle } = useModalEnter(visible);
 
   useEffect(() => {
     const pickGreeting = async () => {
@@ -66,15 +121,6 @@ export default function StylistChat({ currentRouteName }) {
     };
     pickGreeting();
   }, []);
-
-  useEffect(() => {
-    Animated.spring(slideAnim, {
-      toValue: visible ? 0 : SCREEN_HEIGHT,
-      useNativeDriver: true,
-      tension: 65,
-      friction: 11,
-    }).start();
-  }, [visible, slideAnim]);
 
   const openChat = async () => {
     setVisible(true);
@@ -129,10 +175,9 @@ export default function StylistChat({ currentRouteName }) {
       {/* Wrapper centralizado em 480px garante que o botão da IA fique dentro da moldura do app tanto no Celular quanto no PC */}
       <View style={styles.fabHostFrame} pointerEvents="box-none">
         <View style={styles.fabInnerTrack} pointerEvents="box-none">
-          <TouchableOpacity
+          <PressFeedback
             style={styles.fab}
             onPress={openChat}
-            activeOpacity={0.88}
             accessibilityRole="button"
             accessibilityLabel="Abrir assistente DressCode AI"
           >
@@ -140,15 +185,18 @@ export default function StylistChat({ currentRouteName }) {
             <View style={styles.fabGradient}>
               <MaterialCommunityIcons name="star-four-points" size={22} color={theme.colors.white} />
             </View>
-          </TouchableOpacity>
+          </PressFeedback>
         </View>
       </View>
 
       <Modal visible={visible} animationType="none" transparent onRequestClose={() => setVisible(false)}>
         <View style={styles.overlay}>
+          <Animated.View
+            style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.6)', opacity: backdropOpacity }]}
+          />
           <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={() => setVisible(false)} />
 
-          <Animated.View style={[styles.panel, { transform: [{ translateY: slideAnim }] }]}>
+          <Animated.View style={[styles.panel, contentStyle]}>
             <KeyboardAvoidingView
               behavior={Platform.OS === 'ios' ? 'padding' : undefined}
               style={styles.panelInner}
@@ -295,7 +343,7 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: 'transparent',
   },
   backdrop: { ...StyleSheet.absoluteFillObject },
   panel: {
