@@ -208,7 +208,7 @@ export default function CommentsModal({
                       {isMine && (
                         <TouchableOpacity
                           onPress={() => handleDeleteComment(item.id)}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                           accessibilityLabel="Excluir comentário"
                         >
                           <MaterialCommunityIcons name="trash-can-outline" size={16} color={theme.colors.secondary} />
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.lilacBg,
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 10,
+    borderRadius: theme.radius.sm,
   },
   countBadgeText: {
     color: theme.colors.accent,
@@ -339,7 +339,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.line,
     justifyContent: 'center',
     alignItems: 'center',
-    cursor: 'pointer',
   },
   loadingWrap: {
     flex: 1,
@@ -372,7 +371,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.paper,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    borderRadius: 14,
+    borderRadius: theme.radius.md,
     borderWidth: 1,
     borderColor: theme.colors.line,
   },
@@ -404,7 +403,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.colors.card,
-    borderRadius: 26,
+    borderRadius: theme.radius.pill,
     borderWidth: 1,
     borderColor: theme.colors.line,
     paddingLeft: 16,
@@ -432,7 +431,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.purple,
     justifyContent: 'center',
     alignItems: 'center',
-    cursor: 'pointer',
   },
   sendBtnDisabled: {
     opacity: 0.38,
