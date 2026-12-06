@@ -222,7 +222,7 @@ export default function SettingsScreen({ navigation }) {
   return (
     <View style={styles.outerContainer}>
       <SafeAreaView style={styles.responsiveContainer}>
-        <StatusBar barStyle="light-content" />
+        <StatusBar barStyle="dark-content" />
 
         {/* HEADER */}
         <View style={styles.topBar}>
@@ -233,11 +233,13 @@ export default function SettingsScreen({ navigation }) {
                 ? navigation.goBack()
                 : navigation.navigate('Profile', { profileUser: user, currentUser: user })
             }
+            accessibilityLabel="Voltar"
           >
             <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.accent} />
+            <Text style={styles.backText}>Voltar</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Configurações e Conta</Text>
-          <View style={{ width: 32 }} />
+          <View style={{ width: 44 }} />
         </View>
 
         <ScrollView
@@ -273,7 +275,7 @@ export default function SettingsScreen({ navigation }) {
           </View>
 
           {/* SEÇÃO 1: PERFIL PÚBLICO */}
-          <Text style={styles.sectionTitle}>PERFIL E IDENTIDADE</Text>
+          <Text style={styles.sectionTitle}>Perfil e identidade</Text>
           <View style={styles.sectionCard}>
             <TouchableOpacity
               style={styles.settingRow}
@@ -324,9 +326,13 @@ export default function SettingsScreen({ navigation }) {
                 <Text style={styles.settingLabel}>Exibir tag de estilo no perfil</Text>
                 <Text style={styles.settingSub}>Mostra sua estética favorita abaixo do @</Text>
               </View>
+              <Text style={styles.switchStateText}>{showStyleBadge ? 'Ativado' : 'Desativado'}</Text>
               <Switch
                 value={showStyleBadge}
                 onValueChange={(v) => handleTogglePreference('showStyleBadge', v)}
+                accessibilityLabel="Exibir tag de estilo no perfil"
+                accessibilityRole="switch"
+                accessibilityState={{ checked: showStyleBadge }}
                 trackColor={{ false: theme.colors.line, true: theme.colors.accent }}
                 thumbColor={showStyleBadge ? '#fff' : theme.colors.secondary}
               />
@@ -342,9 +348,13 @@ export default function SettingsScreen({ navigation }) {
                 <Text style={styles.settingLabel}>Compartilhamento externo</Text>
                 <Text style={styles.settingSub}>Permitir compartilhar link do seu perfil</Text>
               </View>
+              <Text style={styles.switchStateText}>{allowShare ? 'Ativado' : 'Desativado'}</Text>
               <Switch
                 value={allowShare}
                 onValueChange={(v) => handleTogglePreference('allowShare', v)}
+                accessibilityLabel="Compartilhamento externo"
+                accessibilityRole="switch"
+                accessibilityState={{ checked: allowShare }}
                 trackColor={{ false: theme.colors.line, true: theme.colors.accent }}
                 thumbColor={allowShare ? '#fff' : theme.colors.secondary}
               />
@@ -352,7 +362,7 @@ export default function SettingsScreen({ navigation }) {
           </View>
 
           {/* SEÇÃO 2: CONFIGURAÇÕES DE LOGIN E SEGURANÇA */}
-          <Text style={styles.sectionTitle}>ACESSO E SEGURANÇA DE LOGIN</Text>
+          <Text style={styles.sectionTitle}>Acesso e segurança de login</Text>
           <View style={styles.sectionCard}>
             <TouchableOpacity style={styles.settingRow} onPress={handleCopyUsername}>
               <View style={styles.settingIconBox}>
@@ -429,7 +439,7 @@ export default function SettingsScreen({ navigation }) {
                 </Text>
               </View>
               {sendingReset ? (
-                <ActivityIndicator size="small" color={theme.colors.accent} />
+                <ActivityIndicator size="small" color={theme.colors.accent} accessibilityLabel="Enviando e-mail de redefinição" />
               ) : (
                 <MaterialCommunityIcons name="send-outline" size={19} color={theme.colors.secondary} />
               )}
@@ -439,7 +449,7 @@ export default function SettingsScreen({ navigation }) {
           {/* SEÇÃO 3: ADMINISTRAÇÃO (APENAS ADMIN) */}
           {user?.role === 'admin' && (
             <>
-              <Text style={styles.sectionTitle}>MODERAÇÃO</Text>
+              <Text style={styles.sectionTitle}>Moderação</Text>
               <View style={styles.sectionCard}>
                 <TouchableOpacity
                   style={styles.settingRow}
@@ -459,14 +469,14 @@ export default function SettingsScreen({ navigation }) {
           )}
 
           {/* SEÇÃO 4: SESSÃO */}
-          <Text style={styles.sectionTitle}>SESSÃO</Text>
+          <Text style={styles.sectionTitle}>Sessão</Text>
           <View style={styles.sectionCard}>
             <TouchableOpacity style={styles.settingRow} onPress={confirmLogout}>
-              <View style={[styles.settingIconBox, { backgroundColor: 'rgba(255, 107, 129, 0.12)' }]}>
-                <MaterialCommunityIcons name="logout" size={20} color="#ff6b81" />
+              <View style={[styles.settingIconBox, { backgroundColor: 'rgba(179, 38, 30, 0.12)' }]}>
+                <MaterialCommunityIcons name="logout" size={20} color={theme.colors.danger} />
               </View>
               <View style={styles.settingTextCol}>
-                <Text style={[styles.settingLabel, { color: '#ff6b81' }]}>Sair da Conta</Text>
+                <Text style={[styles.settingLabel, { color: theme.colors.danger }]}>Sair da Conta</Text>
                 <Text style={styles.settingSub}>Encerrar sessão de @{user?.username} neste aparelho</Text>
               </View>
             </TouchableOpacity>
@@ -476,16 +486,17 @@ export default function SettingsScreen({ navigation }) {
         </ScrollView>
 
         {/* MODAL: ALTERAR @USERNAME */}
-        <Modal visible={usernameModal} animationType="fade" transparent onRequestClose={() => setUsernameModal(false)}>
+        <Modal visible={usernameModal} animationType="slide" transparent onRequestClose={() => setUsernameModal(false)}>
           <View style={styles.modalOverlay}>
             <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setUsernameModal(false)} />
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalWrapper}>
-              <View style={styles.modalCard}>
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.sheet}>
+              <View style={styles.dragHandle} />
                 <Text style={styles.modalTitle}>Alterar @username</Text>
                 <Text style={styles.modalHint}>
                   Seu @username identifica seu perfil nos looks e também funciona para entrar na conta na tela de Login.
                 </Text>
 
+                <Text style={styles.fieldLabel}>Novo @username</Text>
                 <View style={styles.modalInputRow}>
                   <Text style={styles.atPrefix}>@</Text>
                   <TextInput
@@ -503,33 +514,33 @@ export default function SettingsScreen({ navigation }) {
                 </View>
 
                 <View style={styles.modalActions}>
-                  <TouchableOpacity onPress={() => setUsernameModal(false)} disabled={savingUsername}>
+                  <TouchableOpacity onPress={() => setUsernameModal(false)} disabled={savingUsername} style={styles.cancelBtn}>
                     <Text style={styles.cancelText}>Cancelar</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.saveBtn} onPress={handleSaveUsername} disabled={savingUsername}>
                     {savingUsername ? (
-                      <ActivityIndicator size="small" color="#fff" />
+                      <ActivityIndicator size="small" color="#fff" accessibilityLabel="Salvando @username" />
                     ) : (
                       <Text style={styles.saveBtnText}>Salvar @</Text>
                     )}
                   </TouchableOpacity>
                 </View>
-              </View>
             </KeyboardAvoidingView>
           </View>
         </Modal>
 
         {/* MODAL: ALTERAR E-MAIL DE LOGIN */}
-        <Modal visible={emailModal} animationType="fade" transparent onRequestClose={() => setEmailModal(false)}>
+        <Modal visible={emailModal} animationType="slide" transparent onRequestClose={() => setEmailModal(false)}>
           <View style={styles.modalOverlay}>
             <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setEmailModal(false)} />
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalWrapper}>
-              <View style={styles.modalCard}>
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.sheet}>
+              <View style={styles.dragHandle} />
                 <Text style={styles.modalTitle}>Alterar E-mail de Login</Text>
                 <Text style={styles.modalHint}>
                   Enviaremos um link de verificação para o novo endereço antes de concluir a troca.
                 </Text>
 
+                <Text style={styles.fieldLabel}>Novo e-mail</Text>
                 <View style={[styles.modalInputRow, { marginBottom: 12 }]}>
                   <MaterialCommunityIcons name="email-outline" size={20} color={theme.colors.secondary} style={{ marginRight: 10 }} />
                   <TextInput
@@ -544,6 +555,7 @@ export default function SettingsScreen({ navigation }) {
                   />
                 </View>
 
+                <Text style={styles.fieldLabel}>Senha atual</Text>
                 <View style={styles.modalInputRow}>
                   <MaterialCommunityIcons name="lock-outline" size={20} color={theme.colors.secondary} style={{ marginRight: 10 }} />
                   <TextInput
@@ -559,33 +571,33 @@ export default function SettingsScreen({ navigation }) {
                 </View>
 
                 <View style={styles.modalActions}>
-                  <TouchableOpacity onPress={() => setEmailModal(false)} disabled={savingEmail}>
+                  <TouchableOpacity onPress={() => setEmailModal(false)} disabled={savingEmail} style={styles.cancelBtn}>
                     <Text style={styles.cancelText}>Cancelar</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.saveBtn} onPress={handleSaveEmail} disabled={savingEmail}>
                     {savingEmail ? (
-                      <ActivityIndicator size="small" color="#fff" />
+                      <ActivityIndicator size="small" color="#fff" accessibilityLabel="Solicitando troca de e-mail" />
                     ) : (
                       <Text style={styles.saveBtnText}>Continuar</Text>
                     )}
                   </TouchableOpacity>
                 </View>
-              </View>
             </KeyboardAvoidingView>
           </View>
         </Modal>
 
         {/* MODAL: ALTERAR SENHA */}
-        <Modal visible={passwordModal} animationType="fade" transparent onRequestClose={() => setPasswordModal(false)}>
+        <Modal visible={passwordModal} animationType="slide" transparent onRequestClose={() => setPasswordModal(false)}>
           <View style={styles.modalOverlay}>
             <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setPasswordModal(false)} />
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalWrapper}>
-              <View style={styles.modalCard}>
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.sheet}>
+              <View style={styles.dragHandle} />
                 <Text style={styles.modalTitle}>Alterar Senha de Login</Text>
                 <Text style={styles.modalHint}>
                   Para sua proteção, confirme sua senha atual antes de definir a nova.
                 </Text>
 
+                <Text style={styles.fieldLabel}>Senha atual</Text>
                 <View style={[styles.modalInputRow, { marginBottom: 12 }]}>
                   <MaterialCommunityIcons name="lock-outline" size={20} color={theme.colors.secondary} style={{ marginRight: 10 }} />
                   <TextInput
@@ -596,11 +608,12 @@ export default function SettingsScreen({ navigation }) {
                     value={currentPassword}
                     onChangeText={setCurrentPassword}
                   />
-                  <TouchableOpacity onPress={() => setShowPasswords(!showPasswords)} style={{ padding: 6 }}>
+                  <TouchableOpacity onPress={() => setShowPasswords(!showPasswords)} style={{ padding: 6 }} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityLabel={showPasswords ? 'Ocultar senhas' : 'Mostrar senhas'}>
                     <MaterialCommunityIcons name={showPasswords ? 'eye-off-outline' : 'eye-outline'} size={20} color={theme.colors.secondary} />
                   </TouchableOpacity>
                 </View>
 
+                <Text style={styles.fieldLabel}>Nova senha</Text>
                 <View style={[styles.modalInputRow, { marginBottom: 12 }]}>
                   <MaterialCommunityIcons name="lock-plus-outline" size={20} color={theme.colors.secondary} style={{ marginRight: 10 }} />
                   <TextInput
@@ -613,6 +626,7 @@ export default function SettingsScreen({ navigation }) {
                   />
                 </View>
 
+                <Text style={styles.fieldLabel}>Confirme a nova senha</Text>
                 <View style={styles.modalInputRow}>
                   <MaterialCommunityIcons name="lock-check-outline" size={20} color={theme.colors.secondary} style={{ marginRight: 10 }} />
                   <TextInput
@@ -628,18 +642,17 @@ export default function SettingsScreen({ navigation }) {
                 </View>
 
                 <View style={styles.modalActions}>
-                  <TouchableOpacity onPress={() => setPasswordModal(false)} disabled={savingPassword}>
+                  <TouchableOpacity onPress={() => setPasswordModal(false)} disabled={savingPassword} style={styles.cancelBtn}>
                     <Text style={styles.cancelText}>Cancelar</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.saveBtn} onPress={handleSavePassword} disabled={savingPassword}>
                     {savingPassword ? (
-                      <ActivityIndicator size="small" color="#fff" />
+                      <ActivityIndicator size="small" color="#fff" accessibilityLabel="Atualizando senha" />
                     ) : (
                       <Text style={styles.saveBtnText}>Atualizar Senha</Text>
                     )}
                   </TouchableOpacity>
                 </View>
-              </View>
             </KeyboardAvoidingView>
           </View>
         </Modal>
@@ -663,20 +676,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'web' ? 14 : (Platform.OS === 'ios' ? 10 : 32),
+    paddingTop: Platform.OS === 'web' ? 16 : (Platform.OS === 'ios' ? 50 : 35),
     paddingBottom: 14,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.line,
     backgroundColor: theme.colors.paper,
   },
-  backBtn: { width: 32, height: 32, justifyContent: 'center', alignItems: 'center', cursor: 'pointer' },
-  headerTitle: { color: theme.colors.ink, fontSize: 17, fontWeight: '700' },
+  backBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 44, minWidth: 44 },
+  backText: { color: theme.colors.accent, fontSize: 16, marginLeft: 4 },
+  headerTitle: { color: theme.colors.ink, fontSize: 17, fontWeight: '700', flex: 1, textAlign: 'center' },
   scrollContent: { padding: 18, paddingBottom: 48 },
   accountSummaryCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.colors.card,
-    borderRadius: 20,
+    borderRadius: theme.radius.md,
     padding: 16,
     borderWidth: 1,
     borderColor: theme.colors.line,
@@ -686,7 +700,7 @@ const styles = StyleSheet.create({
   accountAvatarWrap: {
     width: 58,
     height: 58,
-    borderRadius: 29,
+    borderRadius: theme.radius.sm,
     borderWidth: 2,
     borderColor: theme.colors.accent,
     overflow: 'hidden',
@@ -709,18 +723,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.line,
   },
-  providerBadgeText: { color: theme.colors.accent, fontSize: 11, fontWeight: '600' },
+  providerBadgeText: { color: theme.colors.accent, fontSize: 12, fontWeight: '600' },
   sectionTitle: {
     color: theme.colors.secondary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 1.8,
     marginBottom: 8,
     marginLeft: 4,
   },
   sectionCard: {
     backgroundColor: theme.colors.card,
-    borderRadius: 18,
+    borderRadius: theme.radius.md,
     borderWidth: 1,
     borderColor: theme.colors.line,
     marginBottom: 22,
@@ -732,12 +745,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 14,
     gap: 12,
-    cursor: 'pointer',
   },
   settingIconBox: {
     width: 36,
     height: 36,
-    borderRadius: 11,
+    borderRadius: theme.radius.sm,
     backgroundColor: theme.colors.lilacBg,
     justifyContent: 'center',
     alignItems: 'center',
@@ -745,24 +757,40 @@ const styles = StyleSheet.create({
   settingTextCol: { flex: 1 },
   settingLabel: { color: theme.colors.ink, fontSize: 14, fontWeight: '600' },
   settingSub: { color: theme.colors.secondary, fontSize: 12, marginTop: 2, lineHeight: 16 },
+  switchStateText: { color: theme.colors.secondary, fontSize: 12, fontWeight: '600' },
   rowDivider: { height: 1, backgroundColor: theme.colors.line, marginLeft: 63 },
   versionFooter: { color: theme.colors.secondary, fontSize: 12, textAlign: 'center', marginTop: 6 },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'center', alignItems: 'center', padding: 20 },
-  modalWrapper: { width: '100%', maxWidth: 420 },
-  modalCard: {
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(5, 2, 10, 0.68)', justifyContent: 'flex-end', alignItems: 'center' },
+  sheet: {
+    width: '100%',
+    maxWidth: 480,
+    maxHeight: '72%',
     backgroundColor: theme.colors.card,
-    borderRadius: 22,
-    padding: 24,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     borderWidth: 1,
+    borderBottomWidth: 0,
     borderColor: theme.colors.line,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: Platform.OS === 'ios' ? 24 : 14,
   },
+  dragHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: theme.colors.line,
+    alignSelf: 'center',
+    marginBottom: 10,
+  },
+  fieldLabel: { color: theme.colors.secondary, fontSize: 12, fontWeight: '700', marginBottom: 6 },
   modalTitle: { color: theme.colors.ink, fontSize: 19, fontWeight: 'bold', marginBottom: 8 },
   modalHint: { color: theme.colors.secondary, fontSize: 13, lineHeight: 19, marginBottom: 18 },
   modalInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.colors.paper,
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
     height: 50,
     paddingHorizontal: 14,
     borderWidth: 1,
@@ -779,14 +807,17 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 20, marginTop: 22 },
+  cancelBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   cancelText: { color: theme.colors.secondary, fontWeight: 'bold', fontSize: 14 },
   saveBtn: {
     backgroundColor: theme.colors.purple,
     paddingHorizontal: 22,
     paddingVertical: 11,
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
     minWidth: 100,
+    minHeight: 44,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   saveBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 14 },
 });
