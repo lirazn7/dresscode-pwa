@@ -2,11 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   StyleSheet, Text, View, TouchableOpacity,
   FlatList, StatusBar, Image, Modal, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform,
-  Pressable, RefreshControl, Share, Alert
+  Pressable, RefreshControl, Share, Alert, Animated
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import theme from '../theme';
+import { useReducedMotion, FadeIn, PressFeedback, motionTokens } from '../motion';
 import DressCodeLogo from '../components/DressCodeLogo';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsFocused } from '@react-navigation/native';
@@ -17,10 +18,65 @@ import BottomNav from '../components/BottomNav';
 import CommentsModal from '../components/CommentsModal';
 import Skeleton from '../components/Skeleton';
 
+// Entrada do feed: cada card anima UMA só vez (primeira montagem daquele
+// post id). O Set compartilhado (animatedIdsRef) impede re-animar ao rolar
+// ou voltar à tela; a decisão fica guardada no ref da própria instância
+// para o tipo de elemento não trocar enquanto o card está montado.
+function FeedCardEntry({ postId, index, animatedIdsRef, children }) {
+  const shouldAnimateRef = useRef(null);
+  if (shouldAnimateRef.current === null) {
+    const firstTime = !animatedIdsRef.current.has(postId);
+    if (firstTime) animatedIdsRef.current.add(postId);
+    shouldAnimateRef.current = firstTime;
+  }
+  if (!shouldAnimateRef.current) return <>{children}</>;
+  return (
+    <FadeIn
+      delay={Math.min(index ?? 0, 7) * motionTokens.durations.stagger}
+      y={12}
+      duration={motionTokens.durations.enter}
+    >
+      {children}
+    </FadeIn>
+  );
+}
+
 export default function VitrineScreen({ navigation }) {
   const isFocused = useIsFocused();
   const { user, signOut, refreshUser } = useAuth();
   const listRef = useRef(null);
+
+  const reducedMotion = useReducedMotion();
+  // Ids de posts cuja entrada já foi animada (não re-anima ao rolar/voltar)
+  const animatedPostIds = useRef(new Set());
+  // Animated.Values do pop do "Amei", por post id — criados sob demanda,
+  // guardados no Map e nunca destruídos ao rolar
+  const likeAnims = useRef(new Map());
+  const getLikeAnims = (postId) => {
+    let anims = likeAnims.current.get(postId);
+    if (!anims) {
+      anims = { heart: new Animated.Value(1), count: new Animated.Value(1) };
+      likeAnims.current.set(postId, anims);
+    }
+    return anims;
+  };
+  // Pop de mola no coração + bump no contador; sem animação se reduced motion
+  const playLikePop = (postId) => {
+    if (reducedMotion) return;
+    const anims = getLikeAnims(postId);
+    anims.heart.setValue(1);
+    anims.count.setValue(1);
+    Animated.parallel([
+      Animated.sequence([
+        Animated.spring(anims.heart, { toValue: 1.3, friction: 7, tension: 90, useNativeDriver: true }),
+        Animated.spring(anims.heart, { toValue: 1, friction: 7, tension: 90, useNativeDriver: true }),
+      ]),
+      Animated.sequence([
+        Animated.spring(anims.count, { toValue: 1.15, friction: 7, tension: 90, useNativeDriver: true }),
+        Animated.spring(anims.count, { toValue: 1, friction: 7, tension: 90, useNativeDriver: true }),
+      ]),
+    ]).start();
+  };
 
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -171,13 +227,13 @@ export default function VitrineScreen({ navigation }) {
   // "Guardar no meu closet" (local, AsyncStorage). handleLike continua
   // chamando toggleLike com atualização otimista; compartilhar fica como
   // ação secundária textual, não ícone de avião.
-  const renderPost = ({ item }) => {
+  const renderPost = ({ item, index }) => {
     const hasImage = item.imageuri && item.imageuri.trim() !== '';
     const isOwnPost = item.userid === (user?.uid || user?.id);
     const isSaved = savedLookIds.includes(item.id);
     const likeCount = parseInt(item.likes_count || 0, 10);
 
-    return (
+    const card = (
       <View style={styles.lookCard}>
         <View style={styles.cardHeader}>
           <TouchableOpacity
@@ -197,7 +253,7 @@ export default function VitrineScreen({ navigation }) {
           </TouchableOpacity>
 
           {!isOwnPost && (
-            <TouchableOpacity
+            <PressFeedback
               style={[styles.followBtn, item.isFollowing && styles.followingBtn]}
               onPress={() => handleFollow(item.userid)}
               accessibilityRole="button"
@@ -206,7 +262,7 @@ export default function VitrineScreen({ navigation }) {
               <Text style={[styles.followText, item.isFollowing && styles.followingText]}>
                 {item.isFollowing ? 'Seguindo' : 'Seguir'}
               </Text>
-            </TouchableOpacity>
+            </PressFeedback>
           )}
         </View>
 
@@ -253,18 +309,22 @@ export default function VitrineScreen({ navigation }) {
         <View style={styles.lookActions}>
           <TouchableOpacity
             style={styles.actionBtn}
-            onPress={() => handleLike(item.id)}
+            onPress={() => { playLikePop(item.id); handleLike(item.id); }}
             accessibilityRole="button"
             accessibilityLabel={item.isLiked ? 'Desfazer amei' : 'Amei'}
           >
-            <MaterialCommunityIcons
-              name={item.isLiked ? 'heart' : 'heart-outline'}
-              size={20}
-              color={item.isLiked ? theme.colors.accentSoft : '#fff'}
-            />
-            <Text style={styles.actionBtnText}>
-              {likeCount} {likeCount === 1 ? 'amou' : 'amaram'}
-            </Text>
+            <Animated.View style={{ transform: [{ scale: getLikeAnims(item.id).heart }] }}>
+              <MaterialCommunityIcons
+                name={item.isLiked ? 'heart' : 'heart-outline'}
+                size={20}
+                color={item.isLiked ? theme.colors.accentSoft : '#fff'}
+              />
+            </Animated.View>
+            <Animated.View style={{ transform: [{ scale: getLikeAnims(item.id).count }] }}>
+              <Text style={styles.actionBtnText}>
+                {likeCount} {likeCount === 1 ? 'amou' : 'amaram'}
+              </Text>
+            </Animated.View>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.actionBtn}
@@ -275,7 +335,7 @@ export default function VitrineScreen({ navigation }) {
             <MaterialCommunityIcons name="chat-outline" size={20} color="#fff" />
             <Text style={styles.actionBtnText}>{item.comments_count || 0} {item.comments_count === 1 ? 'comentário' : 'comentários'}</Text>
           </TouchableOpacity>
-          <TouchableOpacity
+          <PressFeedback
             style={[styles.saveLookBtn, isSaved && styles.saveLookBtnSaved]}
             onPress={() => toggleSavedLook(item.id)}
             accessibilityRole="button"
@@ -289,14 +349,24 @@ export default function VitrineScreen({ navigation }) {
             <Text style={[styles.saveLookBtnText, isSaved && styles.saveLookBtnTextSaved]}>
               {isSaved ? 'Guardado no seu closet' : 'Guardar no meu closet'}
             </Text>
-          </TouchableOpacity>
+          </PressFeedback>
         </View>
 
         {/* Guardar é LOCAL (AsyncStorage) — avisa que não sai deste aparelho */}
-        {isSaved && (
+        {isSaved && (reducedMotion ? (
           <Text style={styles.localOnlyNote}>Salvo somente neste aparelho</Text>
-        )}
+        ) : (
+          <FadeIn duration={motionTokens.durations.fade} y={0}>
+            <Text style={styles.localOnlyNote}>Salvo somente neste aparelho</Text>
+          </FadeIn>
+        ))}
       </View>
+    );
+
+    return (
+      <FeedCardEntry postId={item.id} index={index} animatedIdsRef={animatedPostIds}>
+        {card}
+      </FeedCardEntry>
     );
   };
 
