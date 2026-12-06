@@ -1,9 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { View, Text, Image, StyleSheet, Animated } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 import { PressFeedback, useReducedMotion } from '../motion';
 
 /**
@@ -19,6 +19,8 @@ import { PressFeedback, useReducedMotion } from '../motion';
  * (estado final imediato quando reduced motion está ativo).
  */
 function ActiveBar({ active }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const reduceMotion = useReducedMotion();
   const progress = useRef(new Animated.Value(active ? 1 : 0)).current;
 
@@ -47,6 +49,8 @@ function ActiveBar({ active }) {
 }
 
 export default function BottomNav({ activeTab, onReselect }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const navigation = useNavigation();
   const { user } = useAuth();
 
@@ -79,7 +83,7 @@ export default function BottomNav({ activeTab, onReselect }) {
       <MaterialCommunityIcons
         name={active ? iconActive : icon}
         size={20}
-        color={active ? theme.colors.accent : theme.colors.purple}
+        color={active ? theme.colors.accentText : theme.colors.purpleText}
       />
       <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{shortLabel}</Text>
       <ActiveBar active={active} />
@@ -98,7 +102,7 @@ export default function BottomNav({ activeTab, onReselect }) {
           accessibilityLabel="Publicar novo look"
         >
           <View style={styles.addBtn}>
-            <MaterialCommunityIcons name="plus" size={28} color="#fff" />
+            <MaterialCommunityIcons name="plus" size={28} color={theme.colors.white} />
           </View>
         </PressFeedback>
 
@@ -118,7 +122,7 @@ export default function BottomNav({ activeTab, onReselect }) {
             <MaterialCommunityIcons
               name={isProfile ? 'account' : 'account-outline'}
               size={20}
-              color={isProfile ? theme.colors.accent : theme.colors.purple}
+              color={isProfile ? theme.colors.accentText : theme.colors.purpleText}
             />
           )}
           <Text style={[styles.tabLabel, isProfile && styles.tabLabelActive]}>Perfil</Text>
@@ -129,7 +133,8 @@ export default function BottomNav({ activeTab, onReselect }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) {
+  return StyleSheet.create({
   bottomNavContainer: {
     position: 'absolute',
     bottom: 0,
@@ -163,7 +168,7 @@ const styles = StyleSheet.create({
     color: theme.colors.secondary,
   },
   tabLabelActive: {
-    color: theme.colors.accent,
+    color: theme.colors.accentText,
     fontWeight: '700',
   },
   // Indicador de aba ativa: traço 16x2 em acento (substitui a bolinha de 4px).
@@ -194,4 +199,6 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-});
+  });
+}
+}
