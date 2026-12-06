@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { TouchableOpacity, Image, Text, View, StyleSheet, Dimensions } from 'react-native';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 
 const APP_WIDTH = Math.min(Dimensions.get('window').width, 480);
 const COLUMN_WIDTH = (APP_WIDTH - 45) / 2;
@@ -10,6 +10,8 @@ const COLUMN_WIDTH = (APP_WIDTH - 45) / 2;
 // overlay simples com @username e contagem "amei" textual.
 // Props mantidas: post, onPress, showStats, customStyle.
 export default function PostCard({ post, onPress, showStats = true, customStyle }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   return (
     <TouchableOpacity onPress={onPress} style={[styles.postCard, customStyle]}>
       <Image source={{ uri: post.imageuri }} style={styles.postImage} />
@@ -31,7 +33,8 @@ export default function PostCard({ post, onPress, showStats = true, customStyle 
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) {
+  return StyleSheet.create({
   postCard: {
     width: COLUMN_WIDTH,
     height: 280,
@@ -51,7 +54,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(46, 27, 105, 0.82)',
   },
   postUsername: {
-    color: '#fff',
+    color: theme.colors.white,
     fontWeight: 'bold',
     fontSize: 12,
   },
@@ -64,4 +67,5 @@ const styles = StyleSheet.create({
     color: theme.colors.accentSoft,
     fontSize: 12,
   },
-});
+  });
+}
