@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { getComments, addComment, deleteComment } from '../services/postService';
+import theme from '../theme';
 
 export default function CommentsModal({
   visible,
@@ -160,14 +161,14 @@ export default function CommentsModal({
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               accessibilityLabel="Fechar comentários"
             >
-              <MaterialCommunityIcons name="close" size={22} color="#ddb7ff" />
+              <MaterialCommunityIcons name="close" size={22} color={theme.colors.purple} />
             </TouchableOpacity>
           </View>
 
           {/* Lista rolável de comentários */}
           {loadingList ? (
             <View style={styles.loadingWrap}>
-              <ActivityIndicator size="small" color="#ddb7ff" />
+              <ActivityIndicator size="small" color={theme.colors.accent} />
             </View>
           ) : (
             <FlatList
@@ -180,7 +181,7 @@ export default function CommentsModal({
               showsVerticalScrollIndicator={false}
               ListEmptyComponent={
                 <View style={styles.emptyWrap}>
-                  <MaterialCommunityIcons name="chat-processing-outline" size={34} color="#4c3d5e" />
+                  <MaterialCommunityIcons name="chat-processing-outline" size={34} color={theme.colors.secondary} />
                   <Text style={styles.emptyText}>
                     Nenhum comentário ainda.{'\n'}Seja o primeiro a elogiar este look!
                   </Text>
@@ -210,7 +211,7 @@ export default function CommentsModal({
                           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                           accessibilityLabel="Excluir comentário"
                         >
-                          <MaterialCommunityIcons name="trash-can-outline" size={16} color="#978d9d" />
+                          <MaterialCommunityIcons name="trash-can-outline" size={16} color={theme.colors.secondary} />
                         </TouchableOpacity>
                       )}
                     </View>
@@ -228,7 +229,7 @@ export default function CommentsModal({
                 ref={inputRef}
                 style={styles.input}
                 placeholder="Adicione um comentário..."
-                placeholderTextColor="#8e8496"
+                placeholderTextColor={theme.colors.secondary}
                 value={text}
                 onChangeText={setText}
                 maxLength={350}
@@ -258,9 +259,9 @@ export default function CommentsModal({
                 ]}
               >
                 {sending ? (
-                  <ActivityIndicator size="small" color="#240046" />
+                  <ActivityIndicator size="small" color="#fff" />
                 ) : (
-                  <MaterialCommunityIcons name="send" size={18} color="#240046" />
+                  <MaterialCommunityIcons name="send" size={18} color="#fff" />
                 )}
               </Pressable>
             </View>
@@ -283,12 +284,12 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     height: '72%',
     maxHeight: '86%',
-    backgroundColor: '#160d22',
+    backgroundColor: theme.colors.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: 'rgba(221, 183, 255, 0.16)',
+    borderColor: theme.colors.line,
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: Platform.OS === 'ios' ? 24 : 14,
@@ -298,7 +299,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(221, 183, 255, 0.25)',
+    backgroundColor: theme.colors.line,
     alignSelf: 'center',
     marginBottom: 10,
   },
@@ -308,7 +309,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    borderBottomColor: theme.colors.line,
   },
   headerTitleWrap: {
     flexDirection: 'row',
@@ -316,18 +317,18 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   title: {
-    color: '#e5e2e1',
+    color: theme.colors.ink,
     fontSize: 17,
     fontWeight: '700',
   },
   countBadge: {
-    backgroundColor: 'rgba(186, 126, 244, 0.18)',
+    backgroundColor: theme.colors.lilacBg,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 10,
   },
   countBadgeText: {
-    color: '#ddb7ff',
+    color: theme.colors.accent,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -335,7 +336,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: theme.colors.line,
     justifyContent: 'center',
     alignItems: 'center',
     cursor: 'pointer',
@@ -361,19 +362,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   emptyText: {
-    color: '#978d9d',
+    color: theme.colors.secondary,
     textAlign: 'center',
     marginTop: 10,
     fontSize: 14,
     lineHeight: 20,
   },
   commentCard: {
-    backgroundColor: '#11091b',
+    backgroundColor: theme.colors.paper,
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: theme.colors.line,
   },
   commentTopRow: {
     flexDirection: 'row',
@@ -382,12 +383,12 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   commentUser: {
-    color: '#ddb7ff',
+    color: theme.colors.accent,
     fontWeight: '700',
     fontSize: 13,
   },
   commentText: {
-    color: '#e5e2e1',
+    color: theme.colors.ink,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -395,17 +396,17 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.06)',
+    borderTopColor: theme.colors.line,
   },
   composerPill: {
     width: '100%',
     maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#10081a',
+    backgroundColor: theme.colors.card,
     borderRadius: 26,
     borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.24)',
+    borderColor: theme.colors.line,
     paddingLeft: 16,
     paddingRight: 5,
     minHeight: 48,
@@ -416,7 +417,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
     width: '100%',
-    color: '#e5e2e1',
+    color: theme.colors.ink,
     fontSize: 16, // >= 16px evita auto-zoom forçado no iOS Safari
     paddingVertical: 10,
     paddingRight: 8,
@@ -428,7 +429,7 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: 19,
     flexShrink: 0,
-    backgroundColor: '#ddb7ff',
+    backgroundColor: theme.colors.purple,
     justifyContent: 'center',
     alignItems: 'center',
     cursor: 'pointer',
