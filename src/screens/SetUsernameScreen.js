@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, StatusBar } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import DressCodeLogo from '../components/DressCodeLogo';
 import theme from '../theme';
+import { useAuth } from '../contexts/AuthContext';
 import { useRoute } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -14,6 +15,13 @@ export default function SetUsernameScreen({ navigation }) {
   const route = useRoute();
   const { user } = route.params; // Resgata o usuário vindo da tela de registro
   const secureUserId = user?.uid || user?.id; // Garante o ID correto do Firebase Auth
+  const { signOut } = useAuth();
+
+  // Saída da tela: não há rota de Login dentro do AppStack, então sair é
+  // encerrar a sessão — o Routes troca para o AuthStack (Login) sozinho.
+  const handleBackToLogin = async () => {
+    await signOut();
+  };
 
   const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(false);
@@ -71,12 +79,23 @@ export default function SetUsernameScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <View style={styles.responsiveContainer}>
+        <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
         <View style={styles.inner}>
+          <TouchableOpacity style={styles.backBtn} onPress={handleBackToLogin}>
+            <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.accent} />
+            <Text style={styles.backText}>Voltar</Text>
+          </TouchableOpacity>
+
           {/* Renderiza a logo do projeto DressCode */}
           <DressCodeLogo size={110} color={theme.colors.purple} showWordmark />
-          
+
           <Text style={styles.title}>Escolha seu @username</Text>
-          
+          <Text style={styles.subtitle}>
+            É o seu identificador no DressCode: aparece no seu perfil e também serve para entrar na sua conta.
+          </Text>
+
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Username</Text>
           <View style={styles.inputWrapper}>
             <MaterialCommunityIcons name="at" size={24} color={theme.colors.secondary} />
             <TextInput
@@ -92,7 +111,8 @@ export default function SetUsernameScreen({ navigation }) {
               onSubmitEditing={handleSave}
             />
           </View>
-          
+          </View>
+
           <TouchableOpacity style={styles.button} onPress={handleSave} disabled={loading}>
             {loading ? (
               <ActivityIndicator color="#fff" />
@@ -117,8 +137,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   inner: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 30 },
-  title: { fontSize: 22, color: theme.colors.ink, fontWeight: 'bold', marginBottom: 20, marginTop: 12 },
-  inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.card, height: 52, borderRadius: 12, paddingHorizontal: 20, width: '100%', marginBottom: 20, borderWidth: 1, borderColor: theme.colors.line },
+  backBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', paddingVertical: 8, marginBottom: 8 },
+  backText: { color: theme.colors.accent, fontSize: 16, marginLeft: 4 },
+  title: { fontSize: 22, color: theme.colors.ink, fontWeight: 'bold', marginBottom: 8, marginTop: 12 },
+  subtitle: { fontSize: 14, color: theme.colors.secondary, textAlign: 'center', lineHeight: 22, marginBottom: 20, paddingHorizontal: 10 },
+  fieldGroup: { width: '100%', marginBottom: 20 },
+  fieldLabel: { fontSize: 12, fontWeight: '700', color: theme.colors.secondary, marginBottom: 6 },
+  inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.card, height: 52, borderRadius: 12, paddingHorizontal: 20, width: '100%', marginBottom: 0, borderWidth: 1, borderColor: theme.colors.line },
   input: { flex: 1, height: '100%', paddingVertical: 0, color: theme.colors.ink, marginLeft: 10, fontSize: 16, outlineStyle: 'none', backgroundColor: 'transparent' },
   button: { backgroundColor: theme.colors.purple, height: 52, borderRadius: 12, width: '100%', justifyContent: 'center', alignItems: 'center' },
   buttonText: { color: '#fff', fontWeight: 'bold' }
