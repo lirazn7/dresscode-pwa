@@ -15,7 +15,6 @@ import { toggleFollow, deletePost } from '../services/postService';
 import { sanitizeUsernameInput, saveUserProfileChanges } from '../services/userService';
 import { useAuth } from '../contexts/AuthContext';
 import BottomNav from '../components/BottomNav';
-import DressCodeLogo from '../components/DressCodeLogo';
 import theme from '../theme';
 import CommentsModal from '../components/CommentsModal';
 import Skeleton from '../components/Skeleton';
@@ -365,12 +364,15 @@ export default function ProfileScreen({ route, navigation }) {
   const renderProfileHeader = () => (
     <View style={styles.headerWrap}>
       <View style={styles.headerArea}>
-      {/* Topo do herói (mockup): logo DC num quadrado à esquerda,
-          @username + localização à direita. Sem avatar no herói —
-          a foto é alterada no modal de edição. */}
+      {/* Topo do perfil: foto quadrada à esquerda,
+          @username + localização à direita. */}
       <View style={styles.headerTopRow}>
-        <View style={styles.logoBox}>
-          <DressCodeLogo size={44} color={theme.colors.white} />
+        <View style={styles.avatarBox}>
+          {avatarUrl ? (
+            <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
+          ) : (
+            <MaterialCommunityIcons name="account" size={40} color={theme.colors.accent} />
+          )}
         </View>
         <View style={styles.headerTopInfo}>
           <Text style={styles.headerTopHandle}>@{displayUsername}</Text>
@@ -386,7 +388,7 @@ export default function ProfileScreen({ route, navigation }) {
       {displayEstilo ? (
         <View style={styles.metaBadgesRow}>
           <View style={styles.styleBadge}>
-            <MaterialCommunityIcons name="auto-fix" size={13} color={theme.colors.accentSoft} />
+            <MaterialCommunityIcons name="auto-fix" size={13} color={theme.colors.accent} />
             <Text style={styles.styleBadgeText}>{displayEstilo}</Text>
           </View>
         </View>
@@ -402,46 +404,55 @@ export default function ProfileScreen({ route, navigation }) {
 
       {displayWebsite ? (
         <TouchableOpacity style={styles.websiteLinkRow} onPress={() => handleOpenWebsite(displayWebsite)}>
-          <MaterialCommunityIcons name="link-variant" size={15} color={theme.colors.accentSoft} />
+          <MaterialCommunityIcons name="link-variant" size={15} color={theme.colors.accent} />
           <Text style={styles.websiteLinkText} numberOfLines={1}>
             {displayWebsite.replace(/^https?:\/\//i, '')}
           </Text>
         </TouchableOpacity>
       ) : null}
 
-      <View style={styles.statsRow}>
-        <View style={styles.statsLine}>
-          <Text>
-            <Text style={styles.statNum}>{stats.posts}</Text>
-            <Text style={styles.statLab}> looks</Text>
-          </Text>
-          <Text>
-            <Text style={styles.statNum}>{stats.followers}</Text>
-            <Text style={styles.statLab}> seguidores</Text>
-          </Text>
-          <Text>
-            <Text style={styles.statNum}>{stats.following}</Text>
-            <Text style={styles.statLab}> seguindo</Text>
-          </Text>
-        </View>
-        <View style={styles.statsLinks}>
-          <TouchableOpacity onPress={() => openFollowList('followers')}>
-            <Text style={styles.statsLink}>Ver seguidores</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => openFollowList('following')}>
-            <Text style={styles.statsLink}>Ver seguindo</Text>
-          </TouchableOpacity>
-        </View>
+      {/* Stats como células tocáveis num cartão só — sem os links
+          "Ver seguidores / Ver seguindo" embaixo. */}
+      <View style={styles.statsCard}>
+        <TouchableOpacity
+          style={styles.statCell}
+          onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
+          accessibilityRole="button"
+          accessibilityLabel={`${stats.posts} looks`}
+        >
+          <Text style={styles.statNum}>{stats.posts}</Text>
+          <Text style={styles.statLab}>looks</Text>
+        </TouchableOpacity>
+        <View style={styles.statDivider} />
+        <TouchableOpacity
+          style={styles.statCell}
+          onPress={() => openFollowList('followers')}
+          accessibilityRole="button"
+          accessibilityLabel={`${stats.followers} seguidores`}
+        >
+          <Text style={styles.statNum}>{stats.followers}</Text>
+          <Text style={styles.statLab}>seguidores</Text>
+        </TouchableOpacity>
+        <View style={styles.statDivider} />
+        <TouchableOpacity
+          style={styles.statCell}
+          onPress={() => openFollowList('following')}
+          accessibilityRole="button"
+          accessibilityLabel={`${stats.following} seguindo`}
+        >
+          <Text style={styles.statNum}>{stats.following}</Text>
+          <Text style={styles.statLab}>seguindo</Text>
+        </TouchableOpacity>
       </View>
 
       {isMyProfile ? (
         <View style={styles.myActionsRow}>
           <TouchableOpacity style={styles.editActionBtn} onPress={openEditProfileModal}>
-            <MaterialCommunityIcons name="account-edit-outline" size={17} color={theme.colors.purple} />
+            <MaterialCommunityIcons name="account-edit-outline" size={17} color={theme.colors.white} />
             <Text style={styles.editActionPrimaryText}>Editar Perfil</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.closetActionBtn} onPress={() => navigation.navigate('Closet')}>
-            <MaterialCommunityIcons name="hanger" size={16} color={theme.colors.white} />
+            <MaterialCommunityIcons name="hanger" size={16} color={theme.colors.purple} />
             <Text style={styles.closetActionText}>Meu Closet</Text>
           </TouchableOpacity>
         </View>
@@ -956,47 +967,48 @@ const styles = StyleSheet.create({
   },
   topLogo: { color: theme.colors.purple, fontSize: 16, fontWeight: '700', letterSpacing: 0.4 },
   gridList: { flex: 1, width: '100%' },
-  // O herói roxo fica DENTRO do papel: a topBar clara separa os dois,
-  // sem empilhar roxo sobre roxo (era o bloco pesado do print).
+  // Cabeçalho em papel, sem bloco roxo destacado: o roxo fica
+  // só como acento (@, tag de estilo, botão Editar Perfil).
   headerWrap: { backgroundColor: theme.colors.paper },
   headerArea: {
     alignItems: 'flex-start',
     paddingTop: 22,
     paddingBottom: 24,
     paddingHorizontal: 20,
-    backgroundColor: theme.colors.purple,
-    borderBottomLeftRadius: 26,
-    borderBottomRightRadius: 26,
+    backgroundColor: theme.colors.paper,
   },
   headerTopRow: { flexDirection: 'row', alignItems: 'center', width: '100%', marginBottom: 16 },
-  logoBox: {
-    width: 64,
-    height: 52,
-    borderRadius: theme.radius.md,
+  avatarBox: {
+    width: 86,
+    height: 86,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
+    borderColor: theme.colors.line,
+    overflow: 'hidden',
+    backgroundColor: theme.colors.lilacBg,
     justifyContent: 'center',
     alignItems: 'center',
   },
+  avatarImg: { width: '100%', height: '100%' },
   headerTopInfo: { flex: 1, marginLeft: 12 },
-  headerTopHandle: { color: theme.colors.white, fontSize: 15, fontWeight: '700' },
-  headerTopMeta: { color: theme.colors.onPurpleMuted, fontSize: 12, marginTop: 2 },
-  profileName: { color: theme.colors.white, fontSize: 30, fontWeight: '800' },
+  headerTopHandle: { color: theme.colors.ink, fontSize: 15, fontWeight: '700' },
+  headerTopMeta: { color: theme.colors.secondary, fontSize: 12, marginTop: 2 },
+  profileName: { color: theme.colors.ink, fontSize: 30, fontWeight: '800' },
   metaBadgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, marginBottom: 10 },
   styleBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(221,183,255,0.14)',
+    backgroundColor: theme.colors.lilacBg,
     paddingHorizontal: 11,
     paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(221,183,255,0.22)',
+    borderColor: theme.colors.line,
   },
-  styleBadgeText: { color: theme.colors.accentSoft, fontSize: 12, fontWeight: '700' },
-  bioDisplay: { color: theme.colors.onPurpleBio, fontSize: 14, lineHeight: 20 },
-  bioPlaceholder: { color: theme.colors.onPurpleMuted, fontStyle: 'italic' },
+  styleBadgeText: { color: theme.colors.accent, fontSize: 12, fontWeight: '700' },
+  bioDisplay: { color: theme.colors.secondary, fontSize: 14, lineHeight: 20 },
+  bioPlaceholder: { color: theme.colors.secondary, fontStyle: 'italic' },
   websiteLinkRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1005,43 +1017,45 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     maxWidth: '100%',
   },
-  websiteLinkText: { color: theme.colors.white, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
-  statsRow: {
+  websiteLinkText: { color: theme.colors.accent, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
+  statsCard: {
     width: '100%',
-    alignItems: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
     marginTop: 18,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.25)',
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+    paddingVertical: 12,
   },
-  statsLine: { flexDirection: 'row', gap: 16, alignItems: 'center' },
-  statsLinks: { flexDirection: 'row', gap: 16, marginTop: 8 },
-  statsLink: { color: theme.colors.accentSoft, fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
-  statNum: { color: theme.colors.white, fontSize: 16, fontWeight: 'bold' },
-  statLab: { color: theme.colors.onPurpleMuted, fontSize: 12, fontWeight: '600' },
+  statCell: { flex: 1, alignItems: 'center', gap: 2 },
+  statDivider: { width: 1, height: 32, backgroundColor: theme.colors.line },
+  statNum: { color: theme.colors.ink, fontSize: 18, fontWeight: 'bold' },
+  statLab: { color: theme.colors.secondary, fontSize: 12, fontWeight: '600' },
   myActionsRow: { flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 16 },
   editActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: theme.colors.card,
+    backgroundColor: theme.colors.purple,
     paddingHorizontal: 22,
     height: 46,
     borderRadius: theme.radius.pill,
   },
-  editActionPrimaryText: { color: theme.colors.purple, fontSize: 13, fontWeight: 'bold', marginLeft: 7 },
+  editActionPrimaryText: { color: theme.colors.white, fontSize: 13, fontWeight: 'bold', marginLeft: 7 },
   closetActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
+    backgroundColor: theme.colors.card,
     paddingHorizontal: 18,
     height: 46,
     borderRadius: theme.radius.pill,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.45)',
+    borderColor: theme.colors.line,
   },
-  closetActionText: { color: theme.colors.white, fontSize: 13, fontWeight: '600', marginLeft: 7 },
+  closetActionText: { color: theme.colors.purple, fontSize: 13, fontWeight: '600', marginLeft: 7 },
   secondaryActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
