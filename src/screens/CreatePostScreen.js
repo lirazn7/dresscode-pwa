@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Image, ScrollView, Alert, ActivityIndicator, StatusBar, SafeAreaView, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { encodeUriToBase64DataUrl } from '../utils/imageHelper';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 
 // ── IMPORTAÇÃO DA INFRA DO GOOGLE CLOUD ───────────────────────────
 import { db } from '../database/firebase';
@@ -11,6 +11,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { collection, addDoc } from 'firebase/firestore';
 
 export default function CreatePostScreen({ navigation }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const { user } = useAuth();
 
   const [image, setImage] = useState(null);
@@ -76,18 +78,18 @@ export default function CreatePostScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.responsiveContainer}>
-        <StatusBar barStyle="dark-content" />
+        <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
 
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} accessibilityLabel="Voltar">
-            <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.accent} />
+            <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.accentText} />
             <Text style={styles.backText}>Voltar</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Novo Look</Text>
           <TouchableOpacity onPress={handlePublish} disabled={loading || !image} style={styles.publishBtnWrapper}>
             {loading ? (
               <View style={[styles.publishBtn, styles.publishBtnDisabled]}>
-                <ActivityIndicator color="#fff" size="small" />
+                <ActivityIndicator color={theme.colors.white} size="small" />
               </View>
             ) : (
               <View style={[styles.publishBtn, !image && styles.publishBtnDisabled]}>
@@ -103,7 +105,7 @@ export default function CreatePostScreen({ navigation }) {
               <Image source={{ uri: image }} style={styles.previewImg} />
             ) : (
               <View style={styles.imagePickerEmpty}>
-                <MaterialCommunityIcons name="camera-plus-outline" size={38} color={theme.colors.accent} />
+                <MaterialCommunityIcons name="camera-plus-outline" size={38} color={theme.colors.accentText} />
                 <Text style={styles.imagePickerText}>Adicionar Foto</Text>
               </View>
             )}
@@ -141,7 +143,8 @@ export default function CreatePostScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
@@ -153,12 +156,12 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 16 : (Platform.OS === 'ios' ? 50 : 35), paddingBottom: 15 },
   backBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 44, minWidth: 44 },
-  backText: { color: theme.colors.accent, fontSize: 16, marginLeft: 4 },
+  backText: { color: theme.colors.accentText, fontSize: 16, marginLeft: 4 },
   headerTitle: { color: theme.colors.ink, fontSize: 18, fontWeight: 'bold', flex: 1, textAlign: 'center' },
   publishBtnWrapper: { borderRadius: theme.radius.md, overflow: 'hidden' },
   publishBtn: { paddingHorizontal: 20, paddingVertical: 9, borderRadius: theme.radius.md, alignItems: 'center', justifyContent: 'center', minWidth: 90, minHeight: 44, backgroundColor: theme.colors.purple },
   publishBtnDisabled: { backgroundColor: theme.colors.line },
-  publishText: { color: '#ffffff', fontWeight: 'bold', fontSize: 14 },
+  publishText: { color: theme.colors.white, fontWeight: 'bold', fontSize: 14 },
   publishTextDisabled: { color: theme.colors.secondary },
   scrollContent: { padding: 20, paddingBottom: 60 },
   imagePicker: { width: '100%', height: 380, backgroundColor: theme.colors.card, borderRadius: 16, justifyContent: 'center', alignItems: 'center', marginBottom: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: theme.colors.line, overflow: 'hidden' },
@@ -171,4 +174,5 @@ const styles = StyleSheet.create({
   fieldLabel: { color: theme.colors.secondary, fontSize: 12, fontWeight: '700', marginBottom: 6 },
   input: { backgroundColor: theme.colors.card, borderRadius: theme.radius.md, padding: 15, color: theme.colors.ink, marginBottom: 15, fontSize: 16, borderWidth: 1, borderColor: theme.colors.line, outlineStyle: 'none' },
   inputMultiline: { minHeight: 80, textAlignVertical: 'top' }
-});
+  });
+}
