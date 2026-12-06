@@ -5,6 +5,7 @@
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#2E1B69" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="description" content="DressCode — Rede social de moda, vitrine de looks (OOTD), closet pessoal e stylist com IA." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -36,6 +37,16 @@
         background-color: #FAF9F7;
         overscroll-behavior: none;
         overflow: hidden;
+      }
+
+      /* Segue o tema do sistema (padrão do app): antes do app carregar, o
+         fundo da página acompanha o aparelho; o app pinta o próprio fundo
+         após carregar. */
+      @media (prefers-color-scheme: dark) {
+        html,
+        body {
+          background-color: #120A1E;
+        }
       }
 
       #root {
