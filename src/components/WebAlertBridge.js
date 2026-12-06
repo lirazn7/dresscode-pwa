@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
   Alert,
   Animated,
@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 import { useReducedMotion, motionTokens } from '../motion';
 
 /**
@@ -75,6 +75,8 @@ function useModalEnter(visible) {
 }
 
 export default function WebAlertBridge() {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const [dialog, setDialog] = useState(null);
   const { backdropOpacity, contentStyle } = useModalEnter(!!dialog);
 
@@ -157,7 +159,8 @@ export default function WebAlertBridge() {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'transparent',
@@ -219,10 +222,10 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.line,
   },
   buttonDestructive: {
-    backgroundColor: theme.colors.danger,
+    backgroundColor: theme.colors.dangerBg,
   },
   buttonText: {
-    color: '#fff',
+    color: theme.colors.white,
     fontWeight: 'bold',
     fontSize: 14,
   },
@@ -230,6 +233,7 @@ const styles = StyleSheet.create({
     color: theme.colors.ink,
   },
   buttonDestructiveText: {
-    color: '#fff',
+    color: theme.colors.white,
   },
-});
+  });
+}
