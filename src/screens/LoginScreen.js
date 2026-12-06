@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar,
   KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Animated, Dimensions,
@@ -7,7 +7,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import DressCodeLogo from '../components/DressCodeLogo';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 import { PressFeedback } from '../motion';
 
 import { auth, db, isFirebaseConfigured } from '../database/firebase';
@@ -18,6 +18,8 @@ import { handleGoogleSignIn, useGoogleAuthRequest } from '../services/authServic
 const usernameRegex = /^[a-zA-Z0-9._]{3,30}$/;
 
 export default function LoginScreen({ navigation }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const { signIn } = useAuth();
   const { height: SCREEN_HEIGHT } = Dimensions.get('window');
   const [, , promptAsync] = useGoogleAuthRequest();
@@ -212,7 +214,7 @@ export default function LoginScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <View style={styles.responsiveContainer}>
-        <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
+        <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} translucent backgroundColor="transparent" />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboardView}>
           <ScrollView
             contentContainerStyle={styles.scrollInner}
@@ -227,7 +229,7 @@ export default function LoginScreen({ navigation }) {
               ]}
               onLayout={handleHeaderLayout}
             >
-              <DressCodeLogo size={120} color={theme.colors.purple} showWordmark />
+              <DressCodeLogo size={120} color={theme.colors.logo} showWordmark />
             </Animated.View>
 
             <Animated.View style={[styles.card, { opacity: cardOpacity }]}>
@@ -243,7 +245,7 @@ export default function LoginScreen({ navigation }) {
                       <MaterialCommunityIcons
                         name={email.trim().startsWith('@') ? 'at' : 'account-circle-outline'}
                         size={20}
-                        color={focusedField === 'login-email' ? theme.colors.accent : theme.colors.secondary}
+                        color={focusedField === 'login-email' ? theme.colors.accentText : theme.colors.secondary}
                         style={styles.iconStyle}
                       />
                       <TextInput
@@ -270,7 +272,7 @@ export default function LoginScreen({ navigation }) {
                       style={[styles.inputWrapper, focusedField === 'login-pass' && styles.inputWrapperFocused]}
                       onPress={() => passwordRef.current?.focus()}
                     >
-                      <MaterialCommunityIcons name="lock-outline" size={20} color={focusedField === 'login-pass' ? theme.colors.accent : theme.colors.secondary} style={styles.iconStyle} />
+                      <MaterialCommunityIcons name="lock-outline" size={20} color={focusedField === 'login-pass' ? theme.colors.accentText : theme.colors.secondary} style={styles.iconStyle} />
                       <TextInput
                         ref={passwordRef}
                         style={styles.input}
@@ -295,7 +297,7 @@ export default function LoginScreen({ navigation }) {
                     </TouchableOpacity>
 
                     <PressFeedback style={styles.mainBtn} onPress={handleLogin} disabled={loading}>
-                      {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>ENTRAR</Text>}
+                      {loading ? <ActivityIndicator color={theme.colors.white} /> : <Text style={styles.btnText}>ENTRAR</Text>}
                     </PressFeedback>
 
                     <View style={styles.dividerRow}>
@@ -305,7 +307,7 @@ export default function LoginScreen({ navigation }) {
                     </View>
 
                     <PressFeedback style={styles.googleBtn} onPress={handleGoogleLogin} disabled={loading}>
-                      <MaterialCommunityIcons name="google" size={20} color={theme.colors.purple} />
+                      <MaterialCommunityIcons name="google" size={20} color={theme.colors.purpleText} />
                       <Text style={styles.googleBtnText}>Continuar com Google</Text>
                     </PressFeedback>
                   </View>
@@ -317,7 +319,7 @@ export default function LoginScreen({ navigation }) {
                       style={[styles.inputWrapper, focusedField === 'reg-nome' && styles.inputWrapperFocused]}
                       onPress={() => regNomeRef.current?.focus()}
                     >
-                      <MaterialCommunityIcons name="account-outline" size={20} color={focusedField === 'reg-nome' ? theme.colors.accent : theme.colors.secondary} style={styles.iconStyle} />
+                      <MaterialCommunityIcons name="account-outline" size={20} color={focusedField === 'reg-nome' ? theme.colors.accentText : theme.colors.secondary} style={styles.iconStyle} />
                       <TextInput
                         ref={regNomeRef}
                         style={styles.input}
@@ -340,7 +342,7 @@ export default function LoginScreen({ navigation }) {
                       style={[styles.inputWrapper, focusedField === 'reg-user' && styles.inputWrapperFocused]}
                       onPress={() => regUsernameRef.current?.focus()}
                     >
-                      <MaterialCommunityIcons name="at" size={20} color={focusedField === 'reg-user' ? theme.colors.accent : theme.colors.secondary} style={styles.iconStyle} />
+                      <MaterialCommunityIcons name="at" size={20} color={focusedField === 'reg-user' ? theme.colors.accentText : theme.colors.secondary} style={styles.iconStyle} />
                       <TextInput
                         ref={regUsernameRef}
                         style={styles.input}
@@ -365,7 +367,7 @@ export default function LoginScreen({ navigation }) {
                       style={[styles.inputWrapper, focusedField === 'reg-email' && styles.inputWrapperFocused]}
                       onPress={() => regEmailRef.current?.focus()}
                     >
-                      <MaterialCommunityIcons name="email-outline" size={20} color={focusedField === 'reg-email' ? theme.colors.accent : theme.colors.secondary} style={styles.iconStyle} />
+                      <MaterialCommunityIcons name="email-outline" size={20} color={focusedField === 'reg-email' ? theme.colors.accentText : theme.colors.secondary} style={styles.iconStyle} />
                       <TextInput
                         ref={regEmailRef}
                         style={styles.input}
@@ -391,7 +393,7 @@ export default function LoginScreen({ navigation }) {
                       style={[styles.inputWrapper, focusedField === 'reg-pass' && styles.inputWrapperFocused]}
                       onPress={() => regPasswordRef.current?.focus()}
                     >
-                      <MaterialCommunityIcons name="lock-outline" size={20} color={focusedField === 'reg-pass' ? theme.colors.accent : theme.colors.secondary} style={styles.iconStyle} />
+                      <MaterialCommunityIcons name="lock-outline" size={20} color={focusedField === 'reg-pass' ? theme.colors.accentText : theme.colors.secondary} style={styles.iconStyle} />
                       <TextInput
                         ref={regPasswordRef}
                         style={styles.input}
@@ -413,7 +415,7 @@ export default function LoginScreen({ navigation }) {
                     </View>
 
                     <TouchableOpacity style={styles.mainBtn} onPress={handleRegister} disabled={loading}>
-                      {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>CRIAR CONTA</Text>}
+                      {loading ? <ActivityIndicator color={theme.colors.white} /> : <Text style={styles.btnText}>CRIAR CONTA</Text>}
                     </TouchableOpacity>
                   </View>
                 )}
@@ -434,7 +436,7 @@ export default function LoginScreen({ navigation }) {
 
         {showLoader && (
           <Animated.View style={[styles.loaderOverlay, { opacity: loaderOpacity }]}>
-            <ActivityIndicator size="large" color={theme.colors.accent} />
+            <ActivityIndicator size="large" color={theme.colors.accentText} />
           </Animated.View>
         )}
       </View>
@@ -442,7 +444,7 @@ export default function LoginScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) { return StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
@@ -521,7 +523,7 @@ const styles = StyleSheet.create({
     outlineStyle: 'none',
   },
   forgotText: {
-    color: theme.colors.accent,
+    color: theme.colors.accentText,
     fontSize: 13,
     textAlign: 'right',
     marginBottom: 15,
@@ -536,7 +538,7 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   btnText: {
-    color: '#fff',
+    color: theme.colors.white,
     fontWeight: 'bold',
     fontSize: 15,
     letterSpacing: 1,
@@ -550,7 +552,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   toggleBold: {
-    color: theme.colors.accent,
+    color: theme.colors.accentText,
     fontWeight: 'bold',
   },
   dividerRow: {
@@ -585,3 +587,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
 });
+}
