@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  Animated,
+  Easing,
   Modal,
   View,
   Text,
@@ -15,7 +17,66 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { getComments, addComment, deleteComment } from '../services/postService';
+import { useReducedMotion, motionTokens } from '../motion';
 import theme from '../theme';
+
+
+const ENTER_DURATION = 250;
+
+// Entrada padrão dos modais/sheets: conteúdo sobe 24→0 com fade (250ms) e
+// backdrop faz fade (200ms). Saída instantânea (o Modal fecha direto).
+// Sem animação com reduced motion.
+function useModalEnter(visible) {
+  const reducedMotion = useReducedMotion();
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const contentOpacity = useRef(new Animated.Value(0)).current;
+  const contentTranslateY = useRef(new Animated.Value(24)).current;
+
+  useEffect(() => {
+    if (!visible) {
+      backdropOpacity.setValue(0);
+      contentOpacity.setValue(0);
+      contentTranslateY.setValue(24);
+      return;
+    }
+    if (reducedMotion) {
+      backdropOpacity.setValue(1);
+      contentOpacity.setValue(1);
+      contentTranslateY.setValue(0);
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(backdropOpacity, {
+        toValue: 1,
+        duration: motionTokens.durations.fade,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentOpacity, {
+        toValue: 1,
+        duration: ENTER_DURATION,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentTranslateY, {
+        toValue: 0,
+        duration: ENTER_DURATION,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [visible, reducedMotion, backdropOpacity, contentOpacity, contentTranslateY]);
+
+  return {
+    backdropOpacity,
+    contentStyle: {
+      opacity: contentOpacity,
+      transform: [{ translateY: contentTranslateY }],
+    },
+  };
+}
+
+const AnimatedKeyboardAvoidingView = Animated.createAnimatedComponent(KeyboardAvoidingView);
 
 export default function CommentsModal({
   visible,
@@ -31,6 +92,8 @@ export default function CommentsModal({
   const [text, setText] = useState('');
   const [keyboardInset, setKeyboardInset] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(null);
+
+  const { backdropOpacity, contentStyle } = useModalEnter(visible);
 
   const listRef = useRef(null);
   const inputRef = useRef(null);
@@ -136,13 +199,16 @@ export default function CommentsModal({
       : null;
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="none" transparent onRequestClose={onClose}>
       <View style={styles.overlay}>
+        <Animated.View
+          style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(5, 2, 10, 0.68)', opacity: backdropOpacity }]}
+        />
         <Pressable style={StyleSheet.absoluteFillObject} onPress={onClose} />
 
-        <KeyboardAvoidingView
+        <AnimatedKeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={[styles.sheet, dynamicSheetStyle]}
+          style={[styles.sheet, dynamicSheetStyle, contentStyle]}
         >
           {/* Alça superior + Cabeçalho */}
           <View style={styles.dragHandle} />
@@ -266,7 +332,7 @@ export default function CommentsModal({
               </Pressable>
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </AnimatedKeyboardAvoidingView>
       </View>
     </Modal>
   );
@@ -275,7 +341,7 @@ export default function CommentsModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(5, 2, 10, 0.68)',
+    backgroundColor: 'transparent',
     justifyContent: 'flex-end',
     alignItems: 'center',
   },
