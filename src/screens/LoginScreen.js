@@ -14,6 +14,8 @@ import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'fire
 import { doc, setDoc, getDoc, getDocs, collection, query, where } from 'firebase/firestore';
 import { handleGoogleSignIn, useGoogleAuthRequest } from '../services/authService';
 
+const usernameRegex = /^[a-zA-Z0-9._]{3,30}$/;
+
 export default function LoginScreen({ navigation }) {
   const { signIn } = useAuth();
   const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -165,8 +167,12 @@ export default function LoginScreen({ navigation }) {
     if (!nome.trim() || !username.trim() || !email.trim() || !password.trim()) {
       return Alert.alert('Erro', 'Preencha todos os campos.');
     }
-    setLoading(true);
     const cleanedUsername = username.trim().toLowerCase();
+
+    if (!usernameRegex.test(cleanedUsername)) {
+      return Alert.alert('Username inválido', 'O username deve ter de 3 a 30 caracteres: letras, números, ponto e underline.');
+    }
+    setLoading(true);
 
     try {
       const q = query(collection(db, 'users'), where('username', '==', cleanedUsername));
@@ -174,7 +180,7 @@ export default function LoginScreen({ navigation }) {
 
       if (!querySnapshot.empty) {
         setLoading(false);
-        return Alert.alert('Erro', 'Username já cadastrado.');
+        return Alert.alert('Erro', 'Este Username já está em uso.');
       }
 
       const userCredential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
@@ -227,6 +233,8 @@ export default function LoginScreen({ navigation }) {
               <Animated.View style={{ transform: [{ translateX: slideAnim }], opacity: fadeAnim }}>
                 {!isRegisterMode ? (
                   <View style={styles.formContainer}>
+                    <View style={styles.fieldGroup}>
+                      <Text style={styles.fieldLabel}>E-mail ou @username</Text>
                     <Pressable
                       style={[styles.inputWrapper, focusedField === 'login-email' && styles.inputWrapperFocused]}
                       onPress={() => emailRef.current?.focus()}
@@ -253,7 +261,10 @@ export default function LoginScreen({ navigation }) {
                         onSubmitEditing={() => passwordRef.current?.focus()}
                       />
                     </Pressable>
+                    </View>
 
+                    <View style={styles.fieldGroup}>
+                      <Text style={styles.fieldLabel}>Senha</Text>
                     <Pressable
                       style={[styles.inputWrapper, focusedField === 'login-pass' && styles.inputWrapperFocused]}
                       onPress={() => passwordRef.current?.focus()}
@@ -273,10 +284,11 @@ export default function LoginScreen({ navigation }) {
                         onBlur={() => setFocusedField((prev) => (prev === 'login-pass' ? null : prev))}
                         onSubmitEditing={handleLogin}
                       />
-                      <TouchableOpacity onPress={() => setShowPass(!showPass)} style={{ padding: 8 }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                      <TouchableOpacity onPress={() => setShowPass(!showPass)} style={{ padding: 12 }} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
                         <MaterialCommunityIcons name={showPass ? "eye-off-outline" : "eye-outline"} size={20} color={theme.colors.secondary} />
                       </TouchableOpacity>
                     </Pressable>
+                    </View>
                     <TouchableOpacity onPress={handleForgotPassword} style={{ alignSelf: 'flex-end', paddingVertical: 4 }}>
                       <Text style={styles.forgotText}>Esqueceu sua senha?</Text>
                     </TouchableOpacity>
@@ -298,6 +310,8 @@ export default function LoginScreen({ navigation }) {
                   </View>
                 ) : (
                   <View style={styles.formContainer}>
+                    <View style={styles.fieldGroup}>
+                      <Text style={styles.fieldLabel}>Nome completo</Text>
                     <Pressable
                       style={[styles.inputWrapper, focusedField === 'reg-nome' && styles.inputWrapperFocused]}
                       onPress={() => regNomeRef.current?.focus()}
@@ -317,7 +331,10 @@ export default function LoginScreen({ navigation }) {
                         onSubmitEditing={() => regUsernameRef.current?.focus()}
                       />
                     </Pressable>
+                    </View>
 
+                    <View style={styles.fieldGroup}>
+                      <Text style={styles.fieldLabel}>Username</Text>
                     <Pressable
                       style={[styles.inputWrapper, focusedField === 'reg-user' && styles.inputWrapperFocused]}
                       onPress={() => regUsernameRef.current?.focus()}
@@ -339,7 +356,10 @@ export default function LoginScreen({ navigation }) {
                         onSubmitEditing={() => regEmailRef.current?.focus()}
                       />
                     </Pressable>
+                    </View>
 
+                    <View style={styles.fieldGroup}>
+                      <Text style={styles.fieldLabel}>E-mail</Text>
                     <Pressable
                       style={[styles.inputWrapper, focusedField === 'reg-email' && styles.inputWrapperFocused]}
                       onPress={() => regEmailRef.current?.focus()}
@@ -362,7 +382,10 @@ export default function LoginScreen({ navigation }) {
                         onSubmitEditing={() => regPasswordRef.current?.focus()}
                       />
                     </Pressable>
+                    </View>
 
+                    <View style={styles.fieldGroup}>
+                      <Text style={styles.fieldLabel}>Senha</Text>
                     <Pressable
                       style={[styles.inputWrapper, focusedField === 'reg-pass' && styles.inputWrapperFocused]}
                       onPress={() => regPasswordRef.current?.focus()}
@@ -382,10 +405,11 @@ export default function LoginScreen({ navigation }) {
                         onBlur={() => setFocusedField((prev) => (prev === 'reg-pass' ? null : prev))}
                         onSubmitEditing={handleRegister}
                       />
-                      <TouchableOpacity onPress={() => setShowPass(!showPass)} style={{ padding: 8 }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                      <TouchableOpacity onPress={() => setShowPass(!showPass)} style={{ padding: 12 }} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
                         <MaterialCommunityIcons name={showPass ? "eye-off-outline" : "eye-outline"} size={20} color={theme.colors.secondary} />
                       </TouchableOpacity>
                     </Pressable>
+                    </View>
 
                     <TouchableOpacity style={styles.mainBtn} onPress={handleRegister} disabled={loading}>
                       {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>CRIAR CONTA</Text>}
@@ -460,10 +484,14 @@ const styles = StyleSheet.create({
   formContainer: {
     width: '100%',
   },
-  glowOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: 20,
-    opacity: 0.2,
+  fieldGroup: {
+    marginBottom: 12,
+  },
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: theme.colors.secondary,
+    marginBottom: 6,
   },
   inputWrapper: {
     flexDirection: 'row',
@@ -472,10 +500,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 14,
     height: 52,
-    marginBottom: 12,
+    marginBottom: 0,
     borderWidth: 1,
     borderColor: theme.colors.line,
-    cursor: 'text',
   },
   inputWrapperFocused: {
     borderColor: theme.colors.accent,
