@@ -1,38 +1,52 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, Text, StyleSheet, FlatList, Image, useWindowDimensions, 
-  TouchableOpacity, ActivityIndicator, Modal, TextInput, Alert, 
+import {
+  View, Text, StyleSheet, FlatList, Image,
+  TouchableOpacity, Modal, TextInput, Alert,
   Platform, StatusBar, SafeAreaView, KeyboardAvoidingView, ScrollView
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { encodeUriToBase64DataUrl } from '../utils/imageHelper';
 import BottomNav from '../components/BottomNav';
+import Skeleton from '../components/Skeleton';
 import theme from '../theme';
 
 // ── INFRAESTRUTURA DO GOOGLE CLOUD ─────────────────────────────────────────
 import { db } from '../database/firebase';
-import { 
-  collection, addDoc, getDocs, query, where 
+import {
+  collection, addDoc, getDocs, query, where
 } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
+
+function ArchiveSkeletonRows() {
+  return (
+    <View style={{ paddingTop: 12 }}>
+      {[0, 1, 2, 3].map((key) => (
+        <View key={key} style={styles.skeletonRow}>
+          <Skeleton width={96} height={96} borderRadius={8} />
+          <View style={{ flex: 1, gap: 8 }}>
+            <Skeleton width="60%" height={14} />
+            <Skeleton width="40%" height={12} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 export default function ClosetScreen({ navigation }) {
   const { user } = useAuth();
   const secureUserId = user?.uid || user?.id;
-  const { width: windowWidth } = useWindowDimensions();
-  const appWidth = Math.min(windowWidth, 480);
-  const columnWidth = (appWidth - 55) / 2;
-  
+
   // NAVEGAÇÃO INTERNA: 'home' | 'catalog' | 'pieces_home' | 'piece_detail'
-  const [viewMode, setViewMode] = useState('home'); 
-  
+  const [viewMode, setViewMode] = useState('home');
+
   // ESTADOS DE DADOS NoSQL
-  const [catalogs, setCatalogs] = useState([]); 
-  const [pieceCategories, setPieceCategories] = useState([]); 
-  const [selectedItem, setSelectedItem] = useState(null); 
+  const [catalogs, setCatalogs] = useState([]);
+  const [pieceCategories, setPieceCategories] = useState([]);
+  const [selectedItem, setSelectedItem] = useState(null);
   const [itemsList, setItemsList] = useState([]);
-  
+
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
 
@@ -58,7 +72,7 @@ export default function ClosetScreen({ navigation }) {
       const catalogsRef = collection(db, 'catalogs');
       const qCatalogs = query(catalogsRef, where('userid', '==', secureUserId));
       const querySnapCatalogs = await getDocs(qCatalogs);
-      
+
       const catalogsList = [];
       querySnapCatalogs.forEach((doc) => {
         catalogsList.push({ id: doc.id, ...doc.data() });
@@ -69,22 +83,22 @@ export default function ClosetScreen({ navigation }) {
       const categoriesRef = collection(db, 'piece_categories');
       const qCategories = query(categoriesRef, where('userid', '==', secureUserId));
       const querySnapCategories = await getDocs(qCategories);
-      
+
       const categoriesList = [];
       querySnapCategories.forEach((doc) => {
         categoriesList.push({ id: doc.id, ...doc.data() });
       });
       setPieceCategories(categoriesList);
 
-    } catch (e) { 
-      console.log("Erro ao buscar dados do closet:", e); 
-    } finally { 
-      setLoading(false); 
+    } catch (e) {
+      // Erro silencioso: a tela mostra o estado vazio.
+    } finally {
+      setLoading(false);
     }
   };
 
-  useEffect(() => { 
-    fetchData(); 
+  useEffect(() => {
+    fetchData();
   }, [secureUserId]);
 
   /**
@@ -94,7 +108,7 @@ export default function ClosetScreen({ navigation }) {
   const handleCreateNew = async () => {
     if (!newName.trim() || !secureUserId) return;
     const targetCollection = modalTarget === 'collection' ? 'catalogs' : 'piece_categories';
-    
+
     try {
       await addDoc(collection(db, targetCollection), {
         userid: secureUserId,
@@ -117,12 +131,12 @@ export default function ClosetScreen({ navigation }) {
     setSelectedItem(item);
     setViewMode(type === 'collection' ? 'catalog' : 'piece_detail');
     setLoading(true);
-    
+
     try {
       const filterColumn = type === 'collection' ? 'catalogid' : 'piece_category_id';
       const itemsRef = collection(db, 'catalog_items');
       const qItems = query(itemsRef, where(filterColumn, '==', item.id));
-      
+
       const querySnapItems = await getDocs(qItems);
       const fetchedItems = [];
       querySnapItems.forEach((doc) => {
@@ -131,7 +145,7 @@ export default function ClosetScreen({ navigation }) {
 
       setItemsList(fetchedItems);
     } catch (e) {
-      console.log("Erro ao carregar itens:", e);
+      // Erro silencioso: a tela mostra o estado vazio.
     } finally {
       setLoading(false);
     }
@@ -161,7 +175,7 @@ export default function ClosetScreen({ navigation }) {
     if (!tempImage || !secureUserId) return;
     setShowUploadModal(false);
     setUploading(true);
-    
+
     try {
       const finalImageString = await encodeUriToBase64DataUrl(tempImage.uri, {
         maxDimension: 720,
@@ -187,10 +201,9 @@ export default function ClosetScreen({ navigation }) {
       // Atualiza a listagem na tela
       openContent(selectedItem, viewMode === 'catalog' ? 'collection' : 'piece_cat');
     } catch (error) {
-      console.log(error);
       Alert.alert("Erro", "Falha ao salvar peça no Google Cloud.");
-    } finally { 
-      setUploading(false); 
+    } finally {
+      setUploading(false);
       setTempImage(null);
     }
   };
@@ -204,8 +217,8 @@ export default function ClosetScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.responsiveContainer}>
-        <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
-        
+        <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
+
         <View style={styles.topBar}>
           {viewMode === 'home' ? (
             <View style={{ width: 28 }} />
@@ -214,20 +227,20 @@ export default function ClosetScreen({ navigation }) {
               <MaterialCommunityIcons name="arrow-left" size={26} color={theme.colors.purple} />
             </TouchableOpacity>
           )}
-          <Text style={styles.topLogo}>MEU CLOSET</Text>
+          <Text style={styles.topLogo}>Meu Closet</Text>
           <TouchableOpacity onPress={() => {
             if (viewMode === 'home') { setModalTarget('collection'); setShowCreateModal(true); }
             else if (viewMode === 'pieces_home') { setModalTarget('piece_cat'); setShowCreateModal(true); }
             else if (viewMode === 'catalog' || viewMode === 'piece_detail') handlePickImage();
           }}>
-            <MaterialCommunityIcons 
-              name={(viewMode === 'catalog' || viewMode === 'piece_detail') ? "camera-plus" : "plus-box-outline"} 
-              size={26} color={theme.colors.purple} 
+            <MaterialCommunityIcons
+              name={(viewMode === 'catalog' || viewMode === 'piece_detail') ? "camera-plus" : "plus-box-outline"}
+              size={26} color={theme.colors.purple}
             />
           </TouchableOpacity>
         </View>
 
-        {loading && <ActivityIndicator size="large" color={theme.colors.accent} style={{ flex: 1 }} />}
+        {loading && <ArchiveSkeletonRows />}
 
         {!loading && viewMode === 'home' && (
           <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -236,16 +249,19 @@ export default function ClosetScreen({ navigation }) {
               <Text style={styles.heroSub}>Curadoria Pessoal</Text>
             </View>
             <View style={styles.sectionDivider}>
-              <View style={styles.dividerLine} /><Text style={styles.dividerText}>COLEÇÕES</Text><View style={styles.dividerLine} />
+              <View style={styles.dividerLine} /><Text style={styles.dividerText}>Coleções</Text><View style={styles.dividerLine} />
             </View>
-            <View style={styles.gridContainer}>
-              {catalogs.map((cat, index) => (
-                <TouchableOpacity key={cat.id} style={[styles.categoryCard, { width: columnWidth }, index % 3 === 2 && styles.wideCard]} onPress={() => openContent(cat, 'collection')}>
-                  <Image source={{ uri: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?q=80&w=1000' }} style={styles.catImg} />
-                  <View style={index % 3 === 2 ? styles.glassInfoWide : styles.glassInfo}>
-                    <Text style={styles.catName}>{cat.emoji} {cat.nome}</Text>
-                    <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.accent} />
+            <View style={styles.listContainer}>
+              {catalogs.map((cat) => (
+                <TouchableOpacity key={cat.id} style={styles.archiveRow} onPress={() => openContent(cat, 'collection')}>
+                  <View style={styles.archiveThumb}>
+                    <Text style={styles.archiveEmoji}>{cat.emoji || '👕'}</Text>
                   </View>
+                  <View style={styles.archiveInfo}>
+                    <Text style={styles.archiveName} numberOfLines={1}>{cat.nome}</Text>
+                    <Text style={styles.archiveMeta}>Coleção de looks</Text>
+                  </View>
+                  <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.accent} />
                 </TouchableOpacity>
               ))}
               {catalogs.length === 0 && (
@@ -257,12 +273,15 @@ export default function ClosetScreen({ navigation }) {
                   <Text style={styles.emptyClosetText}>Toque para criar sua primeira coleção de looks</Text>
                 </TouchableOpacity>
               )}
-              <TouchableOpacity style={styles.wideCard} onPress={() => setViewMode('pieces_home')}>
-                <Image source={{ uri: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=1000' }} style={styles.catImg} />
-                <View style={styles.glassInfoWide}>
-                  <Text style={styles.catName}>Peças Individuais</Text>
-                  <MaterialCommunityIcons name="arrow-right" size={20} color={theme.colors.accent} />
+              <TouchableOpacity style={styles.archiveRow} onPress={() => setViewMode('pieces_home')}>
+                <View style={styles.archiveThumb}>
+                  <MaterialCommunityIcons name="hanger" size={28} color={theme.colors.accent} />
                 </View>
+                <View style={styles.archiveInfo}>
+                  <Text style={styles.archiveName} numberOfLines={1}>Peças Individuais</Text>
+                  <Text style={styles.archiveMeta}>Inventário completo</Text>
+                </View>
+                <MaterialCommunityIcons name="arrow-right" size={20} color={theme.colors.accent} />
               </TouchableOpacity>
             </View>
           </ScrollView>
@@ -275,16 +294,19 @@ export default function ClosetScreen({ navigation }) {
               <Text style={styles.heroSub}>Catálogo Geral</Text>
             </View>
             <View style={styles.sectionDivider}>
-              <View style={styles.dividerLine} /><Text style={styles.dividerText}>CATEGORIAS</Text><View style={styles.dividerLine} />
+              <View style={styles.dividerLine} /><Text style={styles.dividerText}>Categorias</Text><View style={styles.dividerLine} />
             </View>
-            <View style={styles.gridContainer}>
-              {pieceCategories.map((cat, index) => (
-                <TouchableOpacity key={cat.id} style={[styles.categoryCard, { width: columnWidth }, index % 3 === 2 && styles.wideCard]} onPress={() => openContent(cat, 'piece_cat')}>
-                  <Image source={{ uri: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?q=80&w=1000' }} style={styles.catImg} />
-                  <View style={index % 3 === 2 ? styles.glassInfoWide : styles.glassInfo}>
-                    <Text style={styles.catName}>{cat.emoji} {cat.nome}</Text>
-                    <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.accent} />
+            <View style={styles.listContainer}>
+              {pieceCategories.map((cat) => (
+                <TouchableOpacity key={cat.id} style={styles.archiveRow} onPress={() => openContent(cat, 'piece_cat')}>
+                  <View style={styles.archiveThumb}>
+                    <Text style={styles.archiveEmoji}>{cat.emoji || '👕'}</Text>
                   </View>
+                  <View style={styles.archiveInfo}>
+                    <Text style={styles.archiveName} numberOfLines={1}>{cat.nome}</Text>
+                    <Text style={styles.archiveMeta}>Categoria de peças</Text>
+                  </View>
+                  <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.accent} />
                 </TouchableOpacity>
               ))}
               {pieceCategories.length === 0 && (
@@ -303,14 +325,12 @@ export default function ClosetScreen({ navigation }) {
         {!loading && (viewMode === 'catalog' || viewMode === 'piece_detail') && (
           <FlatList
             data={itemsList}
-            numColumns={2}
             keyExtractor={(item) => item.id}
-            columnWrapperStyle={styles.columnStyle}
             contentContainerStyle={styles.listContent}
             ListHeaderComponent={
               <View style={styles.detailHeader}>
-                <Text style={styles.detailTitle}>{selectedItem?.emoji} {selectedItem?.nome.toUpperCase()}</Text>
-                <Text style={styles.detailSub}>{itemsList.length} ITENS SALVOS</Text>
+                <Text style={styles.detailTitle}>{selectedItem?.emoji} {selectedItem?.nome}</Text>
+                <Text style={styles.detailSub}>{itemsList.length} itens guardados</Text>
               </View>
             }
             ListEmptyComponent={
@@ -319,14 +339,13 @@ export default function ClosetScreen({ navigation }) {
                 <Text style={styles.emptyClosetText}>Nenhuma peça ainda. Toque para adicionar uma foto!</Text>
               </TouchableOpacity>
             }
-            renderItem={({ item, index }) => (
-              <View style={[styles.itemCard, { width: columnWidth, marginTop: index % 2 !== 0 ? 24 : 0 }]}>
-                <Image source={{ uri: item.imageuri }} style={styles.itemImg} />
-                {item.legenda ? (
-                  <View style={styles.itemFooter}>
-                    <Text style={styles.itemLegenda}>{item.legenda}</Text>
-                  </View>
-                ) : null}
+            renderItem={({ item }) => (
+              <View style={styles.archiveRow}>
+                <Image source={{ uri: item.imageuri }} style={styles.archivePhoto} />
+                <View style={styles.archiveInfo}>
+                  <Text style={styles.archiveName} numberOfLines={1}>{item.legenda || 'Peça do closet'}</Text>
+                  <Text style={styles.archiveMeta}>Peça</Text>
+                </View>
               </View>
             )}
           />
@@ -343,7 +362,9 @@ export default function ClosetScreen({ navigation }) {
           <View style={styles.modalOverlay}>
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalContent}>
               <Text style={styles.modalTitle}>{modalTarget === 'collection' ? 'Nova Coleção' : 'Nova Categoria'}</Text>
+              <Text style={styles.fieldLabel}>Emoji</Text>
               <TextInput style={styles.emojiInput} value={newEmoji} onChangeText={setNewEmoji} maxLength={2} />
+              <Text style={styles.fieldLabel}>Nome</Text>
               <TextInput style={styles.textInput} placeholder="Nome" placeholderTextColor={theme.colors.secondary} value={newName} onChangeText={setNewName} returnKeyType="done" onSubmitEditing={handleCreateNew} />
               <View style={styles.modalActions}>
                 <TouchableOpacity onPress={() => setShowCreateModal(false)}><Text style={{ color: theme.colors.secondary }}>Cancelar</Text></TouchableOpacity>
@@ -382,8 +403,8 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
   },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 18 : 50, paddingBottom: 20, width: '100%' },
-  topLogo: { color: theme.colors.purple, fontSize: 18, fontWeight: 'bold', letterSpacing: 2 },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 16 : (Platform.OS === 'ios' ? 50 : 35), paddingBottom: 20, width: '100%' },
+  topLogo: { color: theme.colors.purple, fontSize: 18, fontWeight: 'bold' },
   emptyClosetCard: {
     width: '100%',
     backgroundColor: theme.colors.card,
@@ -395,7 +416,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.line,
     gap: 8,
-    cursor: 'pointer',
   },
   emptyClosetText: {
     color: theme.colors.secondary,
@@ -409,28 +429,47 @@ const styles = StyleSheet.create({
   heroSub: { color: theme.colors.secondary, fontSize: 16 },
   sectionDivider: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginVertical: 20 },
   dividerLine: { flex: 1, height: 1, backgroundColor: theme.colors.line },
-  dividerText: { color: theme.colors.secondary, fontSize: 10, letterSpacing: 3, marginHorizontal: 15 },
-  gridContainer: { paddingHorizontal: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  categoryCard: { height: 220, borderRadius: 16, overflow: 'hidden', marginBottom: 15, backgroundColor: theme.colors.card, borderWidth: 1, borderColor: theme.colors.line },
-  wideCard: { width: '100%', height: 120, borderRadius: 16, overflow: 'hidden', marginBottom: 15, backgroundColor: theme.colors.card, borderWidth: 1, borderColor: theme.colors.line, justifyContent: 'flex-end' },
-  catImg: { ...StyleSheet.absoluteFillObject, opacity: 0.85 },
-  glassInfo: { position: 'absolute', bottom: 10, left: 10, right: 10, backgroundColor: theme.colors.card, borderRadius: 12, padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: theme.colors.line },
-  glassInfoWide: { width: '100%', backgroundColor: theme.colors.card, padding: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: theme.colors.line },
-  catName: { color: theme.colors.ink, fontWeight: 'bold', fontSize: 16 },
-  listContent: { paddingBottom: 120, paddingTop: 12 },
-  columnStyle: { paddingHorizontal: 20, justifyContent: 'space-between' },
-  detailHeader: { padding: 24 },
+  dividerText: { color: theme.colors.secondary, fontSize: 12, marginHorizontal: 15 },
+  listContainer: { paddingHorizontal: 20 },
+  archiveRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+    marginBottom: 12,
+    overflow: 'hidden',
+  },
+  archiveThumb: {
+    width: 96,
+    height: 96,
+    backgroundColor: theme.colors.lilacBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  archiveEmoji: { fontSize: 28 },
+  archivePhoto: { width: 96, height: 96, resizeMode: 'cover' },
+  archiveInfo: { flex: 1, padding: 12, justifyContent: 'center' },
+  archiveName: { color: theme.colors.ink, fontSize: 16, fontWeight: 'bold' },
+  archiveMeta: { color: theme.colors.secondary, fontSize: 12, marginTop: 4 },
+  skeletonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginHorizontal: 20,
+    marginBottom: 12,
+  },
+  listContent: { paddingBottom: 120, paddingTop: 12, paddingHorizontal: 20 },
+  detailHeader: { padding: 24, paddingHorizontal: 4 },
   detailTitle: { color: theme.colors.purple, fontSize: 28, fontWeight: 'bold' },
-  detailSub: { color: theme.colors.secondary, fontSize: 12, letterSpacing: 2 },
-  itemCard: { borderRadius: 16, overflow: 'hidden', backgroundColor: theme.colors.card, borderWidth: 1, borderColor: theme.colors.line },
-  itemImg: { width: '100%', height: 220, resizeMode: 'cover' },
-  itemFooter: { padding: 10, backgroundColor: theme.colors.card },
-  itemLegenda: { color: theme.colors.ink, fontSize: 12, fontWeight: 'bold' },
+  detailSub: { color: theme.colors.secondary, fontSize: 12 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center', padding: 25 },
   modalContent: { width: '100%', maxWidth: 420, backgroundColor: theme.colors.card, borderRadius: 16, padding: 25, borderWidth: 1, borderColor: theme.colors.line },
   modalTitle: { color: theme.colors.ink, fontSize: 20, fontWeight: 'bold', marginBottom: 20 },
   previewImg: { width: '100%', height: 200, borderRadius: 12, marginBottom: 20 },
-  emojiInput: { backgroundColor: theme.colors.card, color: theme.colors.ink, fontSize: 32, textAlign: 'center', borderRadius: 12, height: 60, marginBottom: 15, borderWidth: 1, borderColor: theme.colors.line, outlineStyle: 'none' },
+  fieldLabel: { color: theme.colors.secondary, fontSize: 12, fontWeight: '700', marginBottom: 6 },
+  emojiInput: { backgroundColor: theme.colors.card, color: theme.colors.ink, fontSize: 28, textAlign: 'center', borderRadius: 12, height: 60, marginBottom: 15, borderWidth: 1, borderColor: theme.colors.line, outlineStyle: 'none' },
   textInput: { backgroundColor: theme.colors.card, color: theme.colors.ink, fontSize: 16, borderRadius: 12, height: 52, paddingHorizontal: 15, marginBottom: 20, borderWidth: 1, borderColor: theme.colors.line, outlineStyle: 'none' },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 25 },
   saveBtn: { backgroundColor: theme.colors.purple, paddingHorizontal: 25, paddingVertical: 12, borderRadius: 12 },
