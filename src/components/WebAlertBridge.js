@@ -9,10 +9,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import theme from '../theme';
 
 /**
  * Intercepta Alert.alert no navegador (react-native-web) para exibir diálogos
- * fiéis à identidade visual roxa/dark do DressCode e disparar os callbacks onPress.
+ * fiéis à identidade visual do DressCode e disparar os callbacks onPress.
  */
 export default function WebAlertBridge() {
   const [dialog, setDialog] = useState(null);
@@ -52,9 +53,11 @@ export default function WebAlertBridge() {
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={() => setDialog(null)}>
-      <Pressable style={styles.backdrop} onPress={() => setDialog(null)}>
-        <Pressable style={styles.card} onPress={(e) => e.stopPropagation?.()}>
+    <Modal visible transparent animationType="slide" onRequestClose={() => setDialog(null)}>
+      <View style={styles.overlay}>
+        <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setDialog(null)} />
+        <View style={styles.sheet}>
+          <View style={styles.dragHandle} />
           <Text style={styles.title}>{dialog.title}</Text>
           {dialog.message ? <Text style={styles.message}>{dialog.message}</Text> : null}
 
@@ -85,41 +88,49 @@ export default function WebAlertBridge() {
               );
             })}
           </View>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
+  overlay: {
     flex: 1,
-    backgroundColor: 'rgba(10, 5, 15, 0.78)',
-    justifyContent: 'center',
+    backgroundColor: 'rgba(5, 2, 10, 0.68)',
+    justifyContent: 'flex-end',
     alignItems: 'center',
-    padding: 24,
   },
-  card: {
+  sheet: {
     width: '100%',
-    maxWidth: 380,
-    backgroundColor: '#160d22',
-    borderRadius: 20,
-    padding: 22,
+    maxWidth: 480,
+    maxHeight: '72%',
+    backgroundColor: theme.colors.card,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.18)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.45,
-    shadowRadius: 24,
+    borderBottomWidth: 0,
+    borderColor: theme.colors.line,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: Platform.OS === 'ios' ? 24 : 14,
+  },
+  dragHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: theme.colors.line,
+    alignSelf: 'center',
+    marginBottom: 10,
   },
   title: {
-    color: '#e5e2e1',
+    color: theme.colors.ink,
     fontSize: 18,
     fontWeight: 'bold',
     marginBottom: 8,
   },
   message: {
-    color: '#b5acc0',
+    color: theme.colors.secondary,
     fontSize: 14,
     lineHeight: 20,
     marginBottom: 20,
@@ -131,30 +142,31 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   button: {
-    backgroundColor: '#ddb7ff',
+    backgroundColor: theme.colors.purple,
     paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 12,
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: theme.radius.md,
     minWidth: 84,
     alignItems: 'center',
   },
   buttonCancel: {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: theme.colors.card,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: theme.colors.line,
   },
   buttonDestructive: {
-    backgroundColor: '#ff5c5c',
+    backgroundColor: theme.colors.danger,
   },
   buttonText: {
-    color: '#4a0080',
+    color: '#fff',
     fontWeight: 'bold',
     fontSize: 14,
   },
   buttonCancelText: {
-    color: '#e5e2e1',
+    color: theme.colors.ink,
   },
   buttonDestructiveText: {
-    color: '#1a011b',
+    color: '#fff',
   },
 });
