@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import SearchScreen from './src/screens/SearchScreen';
 
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
+import { useTheme, ThemeProvider } from './src/themeContext';
 import { motionTokens } from './src/motion';
 import StylistChat from './src/components/StylistChat';
 import WebAlertBridge from './src/components/WebAlertBridge';
@@ -87,13 +88,14 @@ function AppStack({ currentRouteName }) {
 
 function Routes() {
   const { user, loadingContext } = useAuth();
+  const theme = useTheme();
   const navigationRef = useNavigationContainerRef();
   const [currentRouteName, setCurrentRouteName] = useState('Vitrine');
 
   if (loadingContext) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FAF9F7' }}>
-        <ActivityIndicator size="large" color="#6C4FE0" />
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.colors.paper }}>
+        <ActivityIndicator size="large" color={theme.colors.accentText} />
       </View>
     );
   }
@@ -110,13 +112,20 @@ function Routes() {
   );
 }
 
-export default function App() {
+// Reescreve o <style> de correções web sempre que o tema muda, para que
+// foco e autofill acompanhem o modo claro/escuro.
+function WebUxFixes() {
+  const theme = useTheme();
+
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const styleId = 'dresscode-web-ux-fixes';
-    if (document.getElementById(styleId)) return;
-    const style = document.createElement('style');
-    style.id = styleId;
+    let style = document.getElementById(styleId);
+    if (!style) {
+      style = document.createElement('style');
+      style.id = styleId;
+      document.head.appendChild(style);
+    }
     style.textContent = `
       input, textarea, select, button {
         -webkit-tap-highlight-color: transparent;
@@ -127,28 +136,34 @@ export default function App() {
       }
       /* Foco visível em roxo (acessibilidade) — substitui o outline: none anterior */
       input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible {
-        outline: 2px solid #6C4FE0 !important;
+        outline: 2px solid ${theme.colors.accentText} !important;
         outline-offset: 2px;
       }
       input:-webkit-autofill,
       input:-webkit-autofill:hover,
       input:-webkit-autofill:focus,
       input:-webkit-autofill:active {
-        -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
-        box-shadow: 0 0 0 1000px #FFFFFF inset !important;
-        -webkit-text-fill-color: #1C1917 !important;
-        caret-color: #6C4FE0 !important;
+        -webkit-box-shadow: 0 0 0 1000px ${theme.colors.card} inset !important;
+        box-shadow: 0 0 0 1000px ${theme.colors.card} inset !important;
+        -webkit-text-fill-color: ${theme.colors.ink} !important;
+        caret-color: ${theme.colors.accentText} !important;
         transition: background-color 600000s ease-in-out 0s;
       }
     `;
-    document.head.appendChild(style);
-  }, []);
+  }, [theme]);
 
+  return null;
+}
+
+export default function App() {
   return (
-    <AuthProvider>
-      <WebAlertBridge />
-      <PWAInstallPrompt />
-      <Routes />
-    </AuthProvider>
+    <ThemeProvider>
+      <WebUxFixes />
+      <AuthProvider>
+        <WebAlertBridge />
+        <PWAInstallPrompt />
+        <Routes />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
