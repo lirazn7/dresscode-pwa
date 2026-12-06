@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import SearchScreen from './src/screens/SearchScreen';
 
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
+import { motionTokens } from './src/motion';
 import StylistChat from './src/components/StylistChat';
 import WebAlertBridge from './src/components/WebAlertBridge';
 import PWAInstallPrompt from './src/components/PWAInstallPrompt';
@@ -45,7 +46,13 @@ const linking = {
 
 function AuthStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+        animation: 'slide_from_right',
+        animationDuration: motionTokens.durations.transition,
+      }}
+    >
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
     </Stack.Navigator>
@@ -55,23 +62,21 @@ function AuthStack() {
 function AppStack({ currentRouteName }) {
   return (
     <>
-      <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
+      <Stack.Navigator
+        screenOptions={{
+          headerShown: false,
+          animation: 'slide_from_right',
+          animationDuration: motionTokens.durations.transition,
+        }}
+      >
         <Stack.Screen name="Vitrine" component={VitrineScreen} />
         <Stack.Screen name="Search" component={SearchScreen} />
         <Stack.Screen name="Closet" component={ClosetScreen} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
         <Stack.Screen name="ClosetMain" component={ClosetMainScreen} />
         <Stack.Screen name="ClosetCategory" component={ClosetCategoryScreen} />
-        <Stack.Screen
-          name="CreatePost"
-          component={CreatePostScreen}
-          options={{ animation: 'slide_from_bottom' }}
-        />
-        <Stack.Screen
-          name="Settings"
-          component={SettingsScreen}
-          options={{ animation: 'slide_from_right' }}
-        />
+        <Stack.Screen name="CreatePost" component={CreatePostScreen} />
+        <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="Admin" component={AdminScreen} />
         <Stack.Screen name="SetUsername" component={SetUsernameScreen} />
       </Stack.Navigator>
