@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Image, ScrollView, Alert, ActivityIndicator, StatusBar, SafeAreaView } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Image, ScrollView, Alert, ActivityIndicator, StatusBar, SafeAreaView, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { encodeUriToBase64DataUrl } from '../utils/imageHelper';
@@ -41,7 +41,6 @@ export default function CreatePostScreen({ navigation }) {
     }
 
     setLoading(true);
-    console.log('🚀 Iniciando processamento do upload do look...');
 
     try {
       // ── 1. TRANSFORMAÇÃO E COMPACTAÇÃO DA IMAGEM EM BASE64 (WEB + MOBILE) ──
@@ -50,7 +49,6 @@ export default function CreatePostScreen({ navigation }) {
         quality: 0.65,
       });
       // ── 2. SALVAR O DOCUMENTO REAL NO CLOUD FIRESTORE ──────────────────────
-      console.log('💾 Gravando documento completo na nuvem do Firestore...');
       await addDoc(collection(db, 'posts'), {
         userid: secureUserId,
         username: user?.username || 'user_dresscode',
@@ -70,7 +68,7 @@ export default function CreatePostScreen({ navigation }) {
 
     } catch (error) {
       setLoading(false);
-      console.log('❌ Erro crítico no processo de upload:', error);
+      console.error('Erro no processo de upload:', error);
       Alert.alert('Erro', 'Ocorreu um problema ao salvar o post na nuvem.');
     }
   };
@@ -78,11 +76,12 @@ export default function CreatePostScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <SafeAreaView style={styles.responsiveContainer}>
-        <StatusBar barStyle="light-content" />
+        <StatusBar barStyle="dark-content" />
 
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconBtn}>
-            <MaterialCommunityIcons name="close" size={24} color={theme.colors.purple} />
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} accessibilityLabel="Voltar">
+            <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.accent} />
+            <Text style={styles.backText}>Voltar</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Novo Look</Text>
           <TouchableOpacity onPress={handlePublish} disabled={loading || !image} style={styles.publishBtnWrapper}>
@@ -112,10 +111,11 @@ export default function CreatePostScreen({ navigation }) {
 
           <View style={styles.sectionDivider}>
             <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>DETALHES DO LOOK</Text>
+            <Text style={styles.dividerText}>Detalhes do look</Text>
             <View style={styles.dividerLine} />
           </View>
 
+          <Text style={styles.fieldLabel}>Legenda</Text>
           <TextInput
             style={[styles.input, styles.inputMultiline]}
             placeholder="Escreva uma legenda para o seu look..."
@@ -126,6 +126,7 @@ export default function CreatePostScreen({ navigation }) {
             editable={!loading}
           />
 
+          <Text style={styles.fieldLabel}>Marcas ou links</Text>
           <TextInput
             style={styles.input}
             placeholder="Marcas ou links das peças..."
@@ -150,11 +151,12 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
   },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 15 },
-  iconBtn: { padding: 4 },
-  headerTitle: { color: theme.colors.ink, fontSize: 18, fontWeight: 'bold' },
-  publishBtnWrapper: { borderRadius: 20, overflow: 'hidden' },
-  publishBtn: { paddingHorizontal: 20, paddingVertical: 9, borderRadius: 20, alignItems: 'center', justifyContent: 'center', minWidth: 90, backgroundColor: theme.colors.purple },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 16 : (Platform.OS === 'ios' ? 50 : 35), paddingBottom: 15 },
+  backBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 44, minWidth: 44 },
+  backText: { color: theme.colors.accent, fontSize: 16, marginLeft: 4 },
+  headerTitle: { color: theme.colors.ink, fontSize: 18, fontWeight: 'bold', flex: 1, textAlign: 'center' },
+  publishBtnWrapper: { borderRadius: theme.radius.md, overflow: 'hidden' },
+  publishBtn: { paddingHorizontal: 20, paddingVertical: 9, borderRadius: theme.radius.md, alignItems: 'center', justifyContent: 'center', minWidth: 90, minHeight: 44, backgroundColor: theme.colors.purple },
   publishBtnDisabled: { backgroundColor: theme.colors.line },
   publishText: { color: '#ffffff', fontWeight: 'bold', fontSize: 14 },
   publishTextDisabled: { color: theme.colors.secondary },
@@ -165,7 +167,8 @@ const styles = StyleSheet.create({
   previewImg: { width: '100%', height: '100%' },
   sectionDivider: { flexDirection: 'row', alignItems: 'center', marginVertical: 20 },
   dividerLine: { flex: 1, height: 1, backgroundColor: theme.colors.line },
-  dividerText: { color: theme.colors.secondary, fontSize: 10, letterSpacing: 3, marginHorizontal: 15 },
-  input: { backgroundColor: theme.colors.card, borderRadius: 12, padding: 15, color: theme.colors.ink, marginBottom: 15, fontSize: 16, borderWidth: 1, borderColor: theme.colors.line, outlineStyle: 'none' },
+  dividerText: { color: theme.colors.secondary, fontSize: 12, fontWeight: '700', marginHorizontal: 15 },
+  fieldLabel: { color: theme.colors.secondary, fontSize: 12, fontWeight: '700', marginBottom: 6 },
+  input: { backgroundColor: theme.colors.card, borderRadius: theme.radius.md, padding: 15, color: theme.colors.ink, marginBottom: 15, fontSize: 16, borderWidth: 1, borderColor: theme.colors.line, outlineStyle: 'none' },
   inputMultiline: { minHeight: 80, textAlignVertical: 'top' }
 });
