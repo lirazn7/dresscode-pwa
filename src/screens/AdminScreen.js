@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, Platform, StatusBar } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Skeleton from '../components/Skeleton';
@@ -7,9 +7,11 @@ import Skeleton from '../components/Skeleton';
 import { db } from '../database/firebase';
 import { collection, getDocs, doc, deleteDoc } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 
 export default function AdminScreen({ navigation }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
 
@@ -118,7 +120,7 @@ export default function AdminScreen({ navigation }) {
         <StatusBar barStyle="light-content" />
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} accessibilityLabel="Voltar">
-            <MaterialCommunityIcons name="chevron-left" size={28} color="#fff" />
+            <MaterialCommunityIcons name="chevron-left" size={28} color={theme.colors.white} />
             <Text style={styles.backText}>Voltar</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Painel do Administrador</Text>
@@ -162,7 +164,8 @@ export default function AdminScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) {
+  return StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
@@ -175,14 +178,14 @@ const styles = StyleSheet.create({
   deniedContainer: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 30 },
   deniedText: { color: theme.colors.secondary, fontSize: 15, textAlign: 'center', marginTop: 15, marginBottom: 25 },
   deniedBtn: { backgroundColor: theme.colors.purple, paddingHorizontal: 25, paddingVertical: 12, borderRadius: theme.radius.md },
-  deniedBtnText: { color: '#fff', fontWeight: 'bold' },
+  deniedBtnText: { color: theme.colors.white, fontWeight: 'bold' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 18 : 50, paddingBottom: 18, backgroundColor: theme.colors.purple },
   backBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 44, minWidth: 44 },
-  backText: { color: '#fff', fontSize: 16, marginLeft: 4 },
+  backText: { color: theme.colors.white, fontSize: 16, marginLeft: 4 },
   refreshBtn: { minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { color: '#fff', fontSize: 18, fontWeight: 'bold', flex: 1, textAlign: 'center' },
+  headerTitle: { color: theme.colors.white, fontSize: 18, fontWeight: 'bold', flex: 1, textAlign: 'center' },
   statsBar: { backgroundColor: theme.colors.lilacBg, padding: 10, alignItems: 'center' },
-  statsText: { color: theme.colors.purple, fontWeight: 'bold' },
+  statsText: { color: theme.colors.purpleText, fontWeight: 'bold' },
   list: { padding: 15 },
   userCard: {
     flexDirection: 'row',
@@ -212,4 +215,5 @@ const styles = StyleSheet.create({
   },
   skeletonTextCol: { flex: 1, gap: 8 },
   empty: { color: theme.colors.secondary, textAlign: 'center', marginTop: 50 }
-});
+  });
+}
