@@ -17,11 +17,14 @@ export default function PostCard({ post, onPress, showStats = true, customStyle 
       {showStats && (
         <View style={styles.postOverlay}>
           <Text style={styles.postUsername}>@{post.username || 'usuario'}</Text>
-          <Text style={styles.miniStatText}>
-            {post.totalLikes || 0} {post.totalLikes === 1 ? 'amei' : 'amaram'}
-            {'  ·  '}
-            {post.totalComments || 0} comentários
-          </Text>
+          <View style={styles.miniStatsRow}>
+            <Text style={styles.miniStatText}>
+              {post.totalLikes || 0} {post.totalLikes === 1 ? 'amei' : 'amaram'}
+            </Text>
+            <Text style={styles.miniStatText}>
+              {post.totalComments || 0} comentários
+            </Text>
+          </View>
         </View>
       )}
     </TouchableOpacity>
@@ -52,9 +55,13 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 12,
   },
+  miniStatsRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 2,
+  },
   miniStatText: {
     color: theme.colors.accentSoft,
-    fontSize: 10,
-    marginTop: 2,
+    fontSize: 12,
   },
 });
