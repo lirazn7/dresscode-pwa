@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, TextInput, StyleSheet, FlatList, Image,
-  TouchableOpacity, ActivityIndicator, SafeAreaView, StatusBar, Alert, Platform, Pressable
+  TouchableOpacity, SafeAreaView, StatusBar, Alert, Platform, Pressable
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { db } from '../database/firebase';
@@ -10,6 +10,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { toggleFollow } from '../services/postService';
 import BottomNav from '../components/BottomNav';
 import DressCodeLogo from '../components/DressCodeLogo';
+import Skeleton from '../components/Skeleton';
 import theme from '../theme';
 
 export default function SearchScreen({ navigation }) {
@@ -124,38 +125,45 @@ export default function SearchScreen({ navigation }) {
   const isSearching = searchQuery.replace(/^@/, '').trim().length >= 2;
   const displayedUsers = isSearching ? results : suggestedUsers;
 
+  // Card do usuário: o botão Seguir fica FORA do tocável do card
+  // (antes era um TouchableOpacity aninhado e o toque podia abrir o perfil).
   const renderUserItem = ({ item }) => {
     const isFollowing = !!followingMap[item.id];
 
     return (
-      <TouchableOpacity
-        style={styles.userCard}
-        onPress={() => navigation.navigate('Profile', { profileUser: item, currentUser })}
-        activeOpacity={0.85}
-      >
-        <View style={styles.avatarBorder}>
-          {item.avatar_url ? (
-            <Image source={{ uri: item.avatar_url }} style={styles.avatarImg} />
-          ) : (
-            <View style={styles.avatarFallback}>
-              <MaterialCommunityIcons name="account" size={24} color={theme.colors.accent} />
-            </View>
-          )}
-        </View>
-        <View style={styles.userInfo}>
-          <Text style={styles.username} numberOfLines={1}>@{item.username}</Text>
-          <Text style={styles.nome} numberOfLines={1}>{item.nome || 'Amante de moda'}</Text>
-        </View>
+      <View style={styles.userCard}>
+        <Pressable
+          style={styles.userCardPress}
+          onPress={() => navigation.navigate('Profile', { profileUser: item, currentUser })}
+          accessibilityRole="button"
+          accessibilityLabel={`Abrir perfil de @${item.username}`}
+        >
+          <View style={styles.avatarBorder}>
+            {item.avatar_url ? (
+              <Image source={{ uri: item.avatar_url }} style={styles.avatarImg} />
+            ) : (
+              <View style={styles.avatarFallback}>
+                <MaterialCommunityIcons name="account" size={24} color={theme.colors.accent} />
+              </View>
+            )}
+          </View>
+          <View style={styles.userInfo}>
+            <Text style={styles.username} numberOfLines={1}>@{item.username}</Text>
+            <Text style={styles.nome} numberOfLines={1}>{item.nome || 'Amante de moda'}</Text>
+          </View>
+        </Pressable>
 
-        <TouchableOpacity
+        <Pressable
           style={[styles.followBtn, isFollowing && styles.followingBtn]}
           onPress={() => handleQuickFollow(item.id)}
+          accessibilityRole="button"
+          accessibilityLabel={isFollowing ? `Deixar de seguir @${item.username}` : `Seguir @${item.username}`}
         >
           <Text style={[styles.followBtnText, isFollowing && styles.followingBtnText]}>
             {isFollowing ? 'Seguindo' : 'Seguir'}
           </Text>
-        </TouchableOpacity>
-      </TouchableOpacity>
+        </Pressable>
+      </View>
     );
   };
 
@@ -183,7 +191,7 @@ export default function SearchScreen({ navigation }) {
               returnKeyType="search"
             />
             {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => handleSearch('')} style={{ padding: 4 }}>
+              <TouchableOpacity onPress={() => handleSearch('')} style={styles.clearSearchBtn} accessibilityRole="button" accessibilityLabel="Limpar busca">
                 <MaterialCommunityIcons name="close-circle" size={20} color={theme.colors.secondary} />
               </TouchableOpacity>
             )}
@@ -191,7 +199,18 @@ export default function SearchScreen({ navigation }) {
         </View>
 
         {loading || (!isSearching && loadingSuggestions) ? (
-          <ActivityIndicator size="large" color={theme.colors.accent} style={{ marginTop: 48 }} />
+          <View style={styles.skeletonList}>
+            {[0, 1, 2, 3].map((i) => (
+              <View key={i} style={styles.skeletonRow}>
+                <Skeleton width={48} height={48} borderRadius={8} />
+                <View style={styles.skeletonRowText}>
+                  <Skeleton width="55%" height={14} borderRadius={8} />
+                  <Skeleton width="40%" height={12} borderRadius={8} />
+                </View>
+                <Skeleton width={72} height={44} borderRadius={16} />
+              </View>
+            ))}
+          </View>
         ) : (
           <FlatList
             ref={listRef}
@@ -204,7 +223,7 @@ export default function SearchScreen({ navigation }) {
             ListHeaderComponent={
               displayedUsers.length > 0 ? (
                 <Text style={styles.sectionLabel}>
-                  {isSearching ? 'RESULTADOS DA BUSCA' : 'SUGESTÕES DA COMUNIDADE'}
+                  {isSearching ? 'Resultados da busca' : 'Sugestões da comunidade'}
                 </Text>
               ) : null
             }
@@ -249,7 +268,7 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: 18,
-    paddingTop: Platform.OS === 'web' ? 16 : (Platform.OS === 'ios' ? 12 : 34),
+    paddingTop: Platform.OS === 'web' ? 16 : (Platform.OS === 'ios' ? 50 : 35),
     paddingBottom: 14,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.lineDark,
@@ -275,7 +294,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: theme.colors.line,
-    cursor: 'text',
+  },
+  clearSearchBtn: {
+    padding: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   searchIcon: { marginRight: 10 },
   searchInput: {
@@ -289,8 +312,7 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     color: theme.colors.secondary,
-    fontSize: 11,
-    letterSpacing: 2,
+    fontSize: 12,
     fontWeight: '700',
     marginBottom: 14,
   },
@@ -304,12 +326,16 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: theme.colors.line,
-    cursor: 'pointer',
+  },
+  userCardPress: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   avatarBorder: {
     width: 48,
     height: 48,
-    borderRadius: 24,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: theme.colors.line,
     overflow: 'hidden',
@@ -325,6 +351,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.purple,
     paddingHorizontal: 14,
     paddingVertical: 7,
+    minHeight: 44,
+    justifyContent: 'center',
     borderRadius: 16,
   },
   followingBtn: {
@@ -343,4 +371,16 @@ const styles = StyleSheet.create({
   emptyText: { color: theme.colors.secondary, textAlign: 'center', marginTop: 14, fontSize: 14 },
   placeholderState: { alignItems: 'center', marginTop: 64, paddingHorizontal: 30 },
   placeholderText: { color: theme.colors.secondary, marginTop: 14, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  skeletonList: { paddingHorizontal: 18, paddingTop: 18, gap: 12 },
+  skeletonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    backgroundColor: theme.colors.card,
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+  },
+  skeletonRowText: { flex: 1, gap: 8 },
 });
