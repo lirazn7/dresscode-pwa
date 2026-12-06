@@ -1,9 +1,10 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, Image, StyleSheet, Animated } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
 import theme from '../theme';
+import { PressFeedback, useReducedMotion } from '../motion';
 
 /**
  * Barra de navegação inferior — redesign "Arquivo de ateliê".
@@ -13,7 +14,38 @@ import theme from '../theme';
  * Botão + central: círculo 48px roxo #2E1B69, sem gradiente e sem protrusão.
  * Avatar do perfil: quadrado roxo, sem anel colorido.
  * Lógica de navegação/onReselect idêntica à anterior — só muda o visual.
+ * Motion: abas e botão + usam PressFeedback (scale 0.96 no press); o traço
+ * da aba ativa anima opacity + scaleX com spring ao trocar de aba
+ * (estado final imediato quando reduced motion está ativo).
  */
+function ActiveBar({ active }) {
+  const reduceMotion = useReducedMotion();
+  const progress = useRef(new Animated.Value(active ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (reduceMotion) {
+      progress.setValue(active ? 1 : 0);
+      return;
+    }
+    Animated.spring(progress, {
+      toValue: active ? 1 : 0,
+      useNativeDriver: true,
+    }).start();
+  }, [active, reduceMotion, progress]);
+
+  return (
+    <Animated.View
+      style={[
+        styles.activeBar,
+        {
+          opacity: progress,
+          transform: [{ scaleX: progress }],
+        },
+      ]}
+    />
+  );
+}
+
 export default function BottomNav({ activeTab, onReselect }) {
   const navigation = useNavigation();
   const { user } = useAuth();
@@ -38,7 +70,7 @@ export default function BottomNav({ activeTab, onReselect }) {
   const isProfile = activeTab === 'Profile';
 
   const tab = (name, active, label, shortLabel, icon, iconActive) => (
-    <TouchableOpacity
+    <PressFeedback
       style={styles.tabBtn}
       onPress={() => handleTabPress(name)}
       accessibilityRole="button"
@@ -50,8 +82,8 @@ export default function BottomNav({ activeTab, onReselect }) {
         color={active ? theme.colors.accent : theme.colors.purple}
       />
       <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{shortLabel}</Text>
-      {active && <View style={styles.activeBar} />}
-    </TouchableOpacity>
+      <ActiveBar active={active} />
+    </PressFeedback>
   );
 
   return (
@@ -60,20 +92,19 @@ export default function BottomNav({ activeTab, onReselect }) {
         {tab('Vitrine', isVitrine, 'Ir para a Vitrine', 'Vitrine', 'view-grid-outline', 'view-grid')}
         {tab('Search', isSearch, 'Buscar usuários', 'Busca', 'magnify', 'magnify')}
 
-        <TouchableOpacity
+        <PressFeedback
           onPress={() => navigation.navigate('CreatePost', { user })}
-          activeOpacity={0.88}
           accessibilityRole="button"
           accessibilityLabel="Publicar novo look"
         >
           <View style={styles.addBtn}>
             <MaterialCommunityIcons name="plus" size={28} color="#fff" />
           </View>
-        </TouchableOpacity>
+        </PressFeedback>
 
         {tab('Closet', isCloset, 'Abrir Meu Closet', 'Closet', 'hanger', 'hanger')}
 
-        <TouchableOpacity
+        <PressFeedback
           style={styles.tabBtn}
           onPress={() => handleTabPress('Profile')}
           accessibilityRole="button"
@@ -91,8 +122,8 @@ export default function BottomNav({ activeTab, onReselect }) {
             />
           )}
           <Text style={[styles.tabLabel, isProfile && styles.tabLabelActive]}>Perfil</Text>
-          {isProfile && <View style={styles.activeBar} />}
-        </TouchableOpacity>
+          <ActiveBar active={isProfile} />
+        </PressFeedback>
       </View>
     </View>
   );
