@@ -16,6 +16,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../contexts/AuthContext';
+import theme from '../theme';
 import { getUserClosetItems } from '../services/closetService';
 import { getStylistSuggestion } from '../services/aiService';
 
@@ -40,34 +41,6 @@ const QUICK_PROMPTS = [
 const SESSION_GREETING_KEY = '@dresscode_stylist_greeting';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
-
-function TypingGreeting({ text }) {
-  const [displayed, setDisplayed] = useState('');
-  const [showCursor, setShowCursor] = useState(true);
-
-  useEffect(() => {
-    setDisplayed('');
-    let index = 0;
-    const typeInterval = setInterval(() => {
-      index += 1;
-      setDisplayed(text.slice(0, index));
-      if (index >= text.length) clearInterval(typeInterval);
-    }, 45);
-    return () => clearInterval(typeInterval);
-  }, [text]);
-
-  useEffect(() => {
-    const blink = setInterval(() => setShowCursor((v) => !v), 530);
-    return () => clearInterval(blink);
-  }, []);
-
-  return (
-    <Text style={styles.greetingText}>
-      {displayed}
-      {displayed.length < text.length || showCursor ? '|' : ''}
-    </Text>
-  );
-}
 
 export default function StylistChat({ currentRouteName }) {
   const { user } = useAuth();
@@ -165,7 +138,7 @@ export default function StylistChat({ currentRouteName }) {
           >
             {/* FAB sólido roxo #2E1B69, sem gradiente (mockup aprovado) */}
             <View style={styles.fabGradient}>
-              <MaterialCommunityIcons name="star-four-points" size={22} color="#fff" />
+              <MaterialCommunityIcons name="star-four-points" size={22} color={theme.colors.white} />
             </View>
           </TouchableOpacity>
         </View>
@@ -184,7 +157,7 @@ export default function StylistChat({ currentRouteName }) {
                 <View style={styles.headerLeft}>
                   {/* Ícone sólido roxo #2E1B69, sem gradiente (mockup aprovado) */}
                   <View style={styles.headerIcon}>
-                    <MaterialCommunityIcons name="hanger" size={20} color="#fff" />
+                    <MaterialCommunityIcons name="hanger" size={20} color={theme.colors.white} />
                   </View>
                   <View>
                     <Text style={styles.headerTitle}>DressCode AI</Text>
@@ -192,7 +165,7 @@ export default function StylistChat({ currentRouteName }) {
                   </View>
                 </View>
                 <TouchableOpacity onPress={() => setVisible(false)} style={styles.closeBtn}>
-                  <MaterialCommunityIcons name="close" size={24} color="#978d9d" />
+                  <MaterialCommunityIcons name="close" size={24} color={theme.colors.secondary} />
                 </TouchableOpacity>
               </View>
 
@@ -205,7 +178,7 @@ export default function StylistChat({ currentRouteName }) {
                 ListHeaderComponent={
                   <View>
                     <View style={styles.greetingBox}>
-                      <TypingGreeting text={greeting} />
+                      <Text style={styles.greetingText}>{greeting}</Text>
                     </View>
                     {messages.length === 0 && (
                       <View style={styles.quickPromptsWrap}>
@@ -216,7 +189,7 @@ export default function StylistChat({ currentRouteName }) {
                             onPress={() => handleSend(prompt)}
                             disabled={loading}
                           >
-                            <MaterialCommunityIcons name="auto-fix" size={14} color="#ddb7ff" />
+                            <MaterialCommunityIcons name="auto-fix" size={14} color={theme.colors.accent} />
                             <Text style={styles.quickChipText}>{prompt}</Text>
                           </TouchableOpacity>
                         ))}
@@ -239,7 +212,7 @@ export default function StylistChat({ currentRouteName }) {
                 ListFooterComponent={
                   loading ? (
                     <View style={styles.loadingRow}>
-                      <ActivityIndicator size="small" color="#ba7ef4" />
+                      <ActivityIndicator size="small" color={theme.colors.accent} />
                       <Text style={styles.loadingText}>Analisando seu closet...</Text>
                     </View>
                   ) : null
@@ -251,7 +224,7 @@ export default function StylistChat({ currentRouteName }) {
                   <TextInput
                     style={styles.input}
                     placeholder="Ex: Está frio, vou jantar ao ar livre..."
-                    placeholderTextColor="#978d9d"
+                    placeholderTextColor={theme.colors.secondary}
                     value={input}
                     onChangeText={setInput}
                     maxLength={500}
@@ -272,7 +245,7 @@ export default function StylistChat({ currentRouteName }) {
                     }}
                     disabled={!input.trim() || loading}
                   >
-                    <MaterialCommunityIcons name="send" size={18} color="#4a0080" />
+                    <MaterialCommunityIcons name="send" size={18} color={theme.colors.purple} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -305,19 +278,16 @@ const styles = StyleSheet.create({
     right: 18,
     bottom: 98,
     borderRadius: 999,
-    elevation: 10,
-    shadowColor: '#2E1B69',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.45,
-    shadowRadius: 12,
-    cursor: 'pointer',
+    ...theme.shadows.none,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.25)',
   },
   // Círculo sólido roxo, 44px, sem gradiente
   fabGradient: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#2E1B69',
+    backgroundColor: theme.colors.purple,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
@@ -333,11 +303,11 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
     height: '80%',
-    backgroundColor: '#160d22',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: theme.colors.card,
+    borderTopLeftRadius: theme.radius.md,
+    borderTopRightRadius: theme.radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(221,183,255,0.14)',
+    borderColor: theme.colors.line,
   },
   panelInner: { flex: 1 },
   panelHeader: {
@@ -347,31 +317,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.colors.line,
   },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   headerIcon: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#2E1B69',
+    backgroundColor: theme.colors.purple,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  headerTitle: { color: '#e5e2e1', fontSize: 16, fontWeight: 'bold' },
-  headerSub: { color: '#978d9d', fontSize: 12 },
-  closeBtn: { padding: 6, cursor: 'pointer' },
+  headerTitle: { color: theme.colors.ink, fontSize: 16, fontWeight: 'bold' },
+  headerSub: { color: theme.colors.secondary, fontSize: 12 },
+  closeBtn: { padding: 10, alignItems: 'center', justifyContent: 'center' },
   messageList: { flex: 1 },
   messageListContent: { padding: 16, paddingBottom: 8 },
   greetingBox: {
-    backgroundColor: 'rgba(186,126,244,0.08)',
+    backgroundColor: theme.colors.lilacBg,
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(186,126,244,0.15)',
+    borderColor: theme.colors.line,
   },
-  greetingText: { color: '#ddb7ff', fontSize: 16, lineHeight: 24, fontStyle: 'italic' },
+  greetingText: { color: theme.colors.ink, fontSize: 16, lineHeight: 24 },
   quickPromptsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -382,16 +352,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(186, 126, 244, 0.12)',
+    backgroundColor: theme.colors.lilacBg,
     borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.22)',
+    borderColor: theme.colors.line,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 999,
-    cursor: 'pointer',
   },
   quickChipText: {
-    color: '#e5e2e1',
+    color: theme.colors.ink,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -403,35 +372,35 @@ const styles = StyleSheet.create({
   },
   userBubble: {
     alignSelf: 'flex-end',
-    backgroundColor: '#ba7ef4',
+    backgroundColor: theme.colors.purple,
   },
   aiBubble: {
     alignSelf: 'flex-start',
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.lilacBg,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: theme.colors.line,
   },
-  userText: { color: '#160d22', fontSize: 15, lineHeight: 21 },
-  aiText: { color: '#e5e2e1', fontSize: 15, lineHeight: 22 },
+  userText: { color: theme.colors.white, fontSize: 15, lineHeight: 21 },
+  aiText: { color: theme.colors.ink, fontSize: 15, lineHeight: 22 },
   loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
-  loadingText: { color: '#978d9d', fontSize: 13 },
+  loadingText: { color: theme.colors.secondary, fontSize: 13 },
   inputRow: {
     width: '100%',
     paddingHorizontal: 12,
     paddingTop: 10,
     paddingBottom: Platform.OS === 'ios' ? 24 : 14,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: theme.colors.line,
   },
   inputPill: {
     width: '100%',
     maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#10081a',
-    borderRadius: 25,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.pill,
     borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.22)',
+    borderColor: theme.colors.line,
     paddingLeft: 16,
     paddingRight: 5,
     minHeight: 48,
@@ -444,7 +413,7 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingVertical: 10,
     paddingRight: 8,
-    color: '#e5e2e1',
+    color: theme.colors.ink,
     fontSize: 16,
     backgroundColor: 'transparent',
     outlineStyle: 'none',
@@ -454,10 +423,9 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: 19,
     flexShrink: 0,
-    backgroundColor: '#ddb7ff',
+    backgroundColor: theme.colors.accentSoft,
     justifyContent: 'center',
     alignItems: 'center',
-    cursor: 'pointer',
   },
   sendBtnDisabled: { opacity: 0.4 },
 });
