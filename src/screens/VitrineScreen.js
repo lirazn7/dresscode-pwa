@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   StyleSheet, Text, View, TouchableOpacity,
   FlatList, StatusBar, Image, Modal, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform,
@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 import { useReducedMotion, FadeIn, PressFeedback, motionTokens } from '../motion';
 import DressCodeLogo from '../components/DressCodeLogo';
 import { useAuth } from '../contexts/AuthContext';
@@ -42,6 +42,8 @@ function FeedCardEntry({ postId, index, animatedIdsRef, children }) {
 }
 
 export default function VitrineScreen({ navigation }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const isFocused = useIsFocused();
   const { user, signOut, refreshUser } = useAuth();
   const listRef = useRef(null);
@@ -289,7 +291,7 @@ export default function VitrineScreen({ navigation }) {
 
           {item.marcas ? (
             <View style={styles.tagChip}>
-              <MaterialCommunityIcons name="tag-outline" size={13} color={theme.colors.accent} />
+              <MaterialCommunityIcons name="tag-outline" size={13} color={theme.colors.accentText} />
               <Text style={styles.tagChipText}>{item.marcas}</Text>
             </View>
           ) : null}
@@ -300,7 +302,7 @@ export default function VitrineScreen({ navigation }) {
             accessibilityRole="button"
             accessibilityLabel="Compartilhar look"
           >
-            <MaterialCommunityIcons name="share-outline" size={16} color={theme.colors.accent} />
+            <MaterialCommunityIcons name="share-outline" size={16} color={theme.colors.accentText} />
             <Text style={styles.shareText}>Compartilhar</Text>
           </TouchableOpacity>
         </View>
@@ -317,7 +319,7 @@ export default function VitrineScreen({ navigation }) {
               <MaterialCommunityIcons
                 name={item.isLiked ? 'heart' : 'heart-outline'}
                 size={20}
-                color={item.isLiked ? theme.colors.accentSoft : '#fff'}
+                color={item.isLiked ? theme.colors.accentSoft : theme.colors.white}
               />
             </Animated.View>
             <Animated.View style={{ transform: [{ scale: getLikeAnims(item.id).count }] }}>
@@ -332,7 +334,7 @@ export default function VitrineScreen({ navigation }) {
             accessibilityRole="button"
             accessibilityLabel="Comentar"
           >
-            <MaterialCommunityIcons name="chat-outline" size={20} color="#fff" />
+            <MaterialCommunityIcons name="chat-outline" size={20} color={theme.colors.white} />
             <Text style={styles.actionBtnText}>{item.comments_count || 0} {item.comments_count === 1 ? 'comentário' : 'comentários'}</Text>
           </TouchableOpacity>
           <PressFeedback
@@ -344,7 +346,7 @@ export default function VitrineScreen({ navigation }) {
             <MaterialCommunityIcons
               name={isSaved ? 'tag-check' : 'tag-outline'}
               size={20}
-              color={isSaved ? theme.colors.purple : '#fff'}
+              color={isSaved ? theme.colors.purple : theme.colors.white}
             />
             <Text style={[styles.saveLookBtnText, isSaved && styles.saveLookBtnTextSaved]}>
               {isSaved ? 'Guardado no seu closet' : 'Guardar no meu closet'}
@@ -426,17 +428,17 @@ export default function VitrineScreen({ navigation }) {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => fetchPosts(true)}
-              tintColor={theme.colors.accent}
+              tintColor={theme.colors.accentText}
             />
           }
           ListEmptyComponent={
             <View style={styles.emptyFeed}>
-              <MaterialCommunityIcons name="hanger" size={44} color="#443a52" />
+              <MaterialCommunityIcons name="hanger" size={44} color={theme.colors.emptyIcon} />
               <Text style={styles.emptyFeedText}>Nenhum look na sua vitrine ainda.{'\n'}Explore perfis ou publique o primeiro!</Text>
             </View>
           }
           ListFooterComponent={loadingMore ? (
-            <ActivityIndicator size="small" color={theme.colors.accent} style={{ marginVertical: 20 }} />
+            <ActivityIndicator size="small" color={theme.colors.accentText} style={{ marginVertical: 20 }} />
           ) : null}
         />
 
@@ -475,7 +477,7 @@ export default function VitrineScreen({ navigation }) {
 }
 
 // ── ESTILOS DA COLUNA MOBILE ───────────────────────────────────────────────
-const styles = StyleSheet.create({
+function makeStyles(theme) { return StyleSheet.create({
   outerContainer: { flex: 1, backgroundColor: theme.colors.bg, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
@@ -537,12 +539,12 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.accent,
   },
   followText: {
-    color: '#fff',
+    color: theme.colors.white,
     fontSize: 12,
     fontWeight: 'bold',
   },
   followingText: {
-    color: theme.colors.accent,
+    color: theme.colors.accentText,
   },
   lookImage: {
     width: '100%',
@@ -582,7 +584,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.accentSoft,
   },
   tagChipText: {
-    color: theme.colors.accent,
+    color: theme.colors.accentText,
     fontSize: 12,
     fontWeight: '700',
     marginLeft: 5,
@@ -595,7 +597,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   shareText: {
-    color: theme.colors.accent,
+    color: theme.colors.accentText,
     fontSize: 13,
     fontWeight: '700',
     marginLeft: 6,
@@ -613,7 +615,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   actionBtnText: {
-    color: '#fff',
+    color: theme.colors.white,
     fontSize: 13,
     fontWeight: '600',
     marginLeft: 8,
@@ -632,7 +634,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.accentSoft,
   },
   saveLookBtnText: {
-    color: '#fff',
+    color: theme.colors.white,
     fontSize: 14,
     fontWeight: '700',
     marginLeft: 8,
@@ -711,7 +713,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   headerTitle: {
-    color: '#fff',
+    color: theme.colors.white,
     fontSize: 20,
     fontWeight: '700',
   },
@@ -726,3 +728,4 @@ const styles = StyleSheet.create({
     height: '80%',
   },
 });
+}
