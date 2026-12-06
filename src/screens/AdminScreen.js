@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Alert, Platform } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, Platform, StatusBar } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import Skeleton from '../components/Skeleton';
 
 // ── IMPORTAÇÃO DA INFRAESTRUTURA DO GOOGLE CLOUD ───────────────────────────
 import { db } from '../database/firebase';
@@ -23,8 +24,6 @@ export default function AdminScreen({ navigation }) {
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      console.log('📡 Buscando lista completa de usuários no Firestore...');
-      
       const usersCollectionRef = collection(db, 'users');
       const querySnapshot = await getDocs(usersCollectionRef);
       
@@ -84,12 +83,17 @@ export default function AdminScreen({ navigation }) {
       <View style={styles.userInfo}>
         <Text style={styles.userName}>{item.nome || 'Usuário Sem Nome'}</Text>
         <Text style={styles.userSub}>@{item.username || 'sem_user'} | {item.email}</Text>
-        <Text style={styles.userId}>ID Google: {item.id}</Text>
       </View>
-      
+
       {/* Botão de excluir para o Admin */}
-      <TouchableOpacity onPress={() => handleDeleteUser(item.id, item.nome)}>
-        <MaterialCommunityIcons name="trash-can-outline" size={24} color="#ff5c5c" />
+      <TouchableOpacity
+        onPress={() => handleDeleteUser(item.id, item.nome)}
+        style={styles.deleteBtn}
+        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        accessibilityLabel="Excluir usuário"
+        accessibilityRole="button"
+      >
+        <MaterialCommunityIcons name="trash-can-outline" size={24} color={theme.colors.danger} />
       </TouchableOpacity>
     </View>
   );
@@ -98,7 +102,7 @@ export default function AdminScreen({ navigation }) {
     return (
       <View style={styles.container}>
         <View style={[styles.responsiveContainer, styles.deniedContainer]}>
-          <MaterialCommunityIcons name="shield-lock-outline" size={48} color="#ff5c5c" />
+          <MaterialCommunityIcons name="shield-lock-outline" size={48} color={theme.colors.danger} />
           <Text style={styles.deniedText}>Acesso restrito a administradores.</Text>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.deniedBtn}>
             <Text style={styles.deniedBtnText}>Voltar</Text>
@@ -111,12 +115,19 @@ export default function AdminScreen({ navigation }) {
   return (
     <View style={styles.container}>
       <View style={styles.responsiveContainer}>
+        <StatusBar barStyle="light-content" />
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <MaterialCommunityIcons name="arrow-left" size={28} color="#fff" />
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} accessibilityLabel="Voltar">
+            <MaterialCommunityIcons name="chevron-left" size={28} color="#fff" />
+            <Text style={styles.backText}>Voltar</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Painel do Administrador</Text>
-          <TouchableOpacity onPress={fetchUsers}>
+          <TouchableOpacity
+            onPress={fetchUsers}
+            style={styles.refreshBtn}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            accessibilityLabel="Atualizar lista de usuários"
+          >
             <MaterialCommunityIcons name="refresh" size={26} color={theme.colors.lilac} />
           </TouchableOpacity>
         </View>
@@ -126,14 +137,24 @@ export default function AdminScreen({ navigation }) {
         </View>
 
         {loading ? (
-          <ActivityIndicator size="large" color={theme.colors.accent} style={{ marginTop: 50 }} />
+          <View style={styles.skeletonList}>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <View key={i} style={styles.skeletonRow}>
+                <Skeleton width={44} height={44} borderRadius={8} />
+                <View style={styles.skeletonTextCol}>
+                  <Skeleton width="70%" height={14} />
+                  <Skeleton width="45%" height={12} />
+                </View>
+              </View>
+            ))}
+          </View>
         ) : (
           <FlatList
             data={users}
             keyExtractor={(item) => item.id} // Ajustado para ler as chaves string nativas do Firebase
             renderItem={renderUserItem}
             contentContainerStyle={styles.list}
-            ListEmptyComponent={<Text style={styles.empty}>Nenhum usuário encontrado no Google Cloud.</Text>}
+            ListEmptyComponent={<Text style={styles.empty}>Nenhum usuário encontrado.</Text>}
           />
         )}
       </View>
@@ -153,10 +174,13 @@ const styles = StyleSheet.create({
   },
   deniedContainer: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 30 },
   deniedText: { color: theme.colors.secondary, fontSize: 15, textAlign: 'center', marginTop: 15, marginBottom: 25 },
-  deniedBtn: { backgroundColor: theme.colors.purple, paddingHorizontal: 25, paddingVertical: 12, borderRadius: 12 },
+  deniedBtn: { backgroundColor: theme.colors.purple, paddingHorizontal: 25, paddingVertical: 12, borderRadius: theme.radius.md },
   deniedBtnText: { color: '#fff', fontWeight: 'bold' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'web' ? 18 : 50, paddingBottom: 18, backgroundColor: theme.colors.purple },
-  headerTitle: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
+  backBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 44, minWidth: 44 },
+  backText: { color: '#fff', fontSize: 16, marginLeft: 4 },
+  refreshBtn: { minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  headerTitle: { color: '#fff', fontSize: 18, fontWeight: 'bold', flex: 1, textAlign: 'center' },
   statsBar: { backgroundColor: theme.colors.lilacBg, padding: 10, alignItems: 'center' },
   statsText: { color: theme.colors.purple, fontWeight: 'bold' },
   list: { padding: 15 },
@@ -174,6 +198,18 @@ const styles = StyleSheet.create({
   userInfo: { flex: 1 },
   userName: { color: theme.colors.ink, fontSize: 16, fontWeight: 'bold' },
   userSub: { color: theme.colors.secondary, fontSize: 13 },
-  userId: { color: theme.colors.accent, fontSize: 11, marginTop: 4 },
+  deleteBtn: { minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  skeletonList: { padding: 15, gap: 10 },
+  skeletonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: theme.colors.card,
+    padding: 15,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+  },
+  skeletonTextCol: { flex: 1, gap: 8 },
   empty: { color: theme.colors.secondary, textAlign: 'center', marginTop: 50 }
 });
