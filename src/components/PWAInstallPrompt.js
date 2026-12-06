@@ -1,13 +1,71 @@
-import React, { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import theme from '../theme';
+import { useReducedMotion, motionTokens } from '../motion';
+
+
+const ENTER_DURATION = 250;
+
+// Entrada padrão dos modais/sheets: conteúdo sobe 24→0 com fade (250ms) e
+// backdrop faz fade (200ms). Saída instantânea (o Modal fecha direto).
+// Sem animação com reduced motion.
+function useModalEnter(visible) {
+  const reducedMotion = useReducedMotion();
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const contentOpacity = useRef(new Animated.Value(0)).current;
+  const contentTranslateY = useRef(new Animated.Value(24)).current;
+
+  useEffect(() => {
+    if (!visible) {
+      backdropOpacity.setValue(0);
+      contentOpacity.setValue(0);
+      contentTranslateY.setValue(24);
+      return;
+    }
+    if (reducedMotion) {
+      backdropOpacity.setValue(1);
+      contentOpacity.setValue(1);
+      contentTranslateY.setValue(0);
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(backdropOpacity, {
+        toValue: 1,
+        duration: motionTokens.durations.fade,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentOpacity, {
+        toValue: 1,
+        duration: ENTER_DURATION,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentTranslateY, {
+        toValue: 0,
+        duration: ENTER_DURATION,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [visible, reducedMotion, backdropOpacity, contentOpacity, contentTranslateY]);
+
+  return {
+    backdropOpacity,
+    contentStyle: {
+      opacity: contentOpacity,
+      transform: [{ translateY: contentTranslateY }],
+    },
+  };
+}
 
 const DISMISSED_KEY = 'dresscode_pwa_banner_dismissed';
 
 export default function PWAInstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [visible, setVisible] = useState(false);
+  const { backdropOpacity, contentStyle } = useModalEnter(visible && !!deferredPrompt);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
@@ -56,10 +114,13 @@ export default function PWAInstallPrompt() {
   };
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={handleDismiss}>
+    <Modal visible transparent animationType="none" onRequestClose={handleDismiss}>
       <View style={styles.overlay}>
+        <Animated.View
+          style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(5, 2, 10, 0.68)', opacity: backdropOpacity }]}
+        />
         <Pressable style={StyleSheet.absoluteFillObject} onPress={handleDismiss} />
-        <View style={styles.sheet}>
+        <Animated.View style={[styles.sheet, contentStyle]}>
           <View style={styles.dragHandle} />
           <View style={styles.header}>
             <Text style={styles.title}>Instale o DressCode</Text>
@@ -95,7 +156,7 @@ export default function PWAInstallPrompt() {
               <Text style={styles.dismissText}>Agora não</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -104,7 +165,7 @@ export default function PWAInstallPrompt() {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(5, 2, 10, 0.68)',
+    backgroundColor: 'transparent',
     justifyContent: 'flex-end',
     alignItems: 'center',
   },
