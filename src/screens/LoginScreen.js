@@ -8,6 +8,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import DressCodeLogo from '../components/DressCodeLogo';
 import theme from '../theme';
+import { PressFeedback } from '../motion';
 
 import { auth, db, isFirebaseConfigured } from '../database/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
@@ -293,9 +294,9 @@ export default function LoginScreen({ navigation }) {
                       <Text style={styles.forgotText}>Esqueceu sua senha?</Text>
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={styles.mainBtn} onPress={handleLogin} disabled={loading}>
+                    <PressFeedback style={styles.mainBtn} onPress={handleLogin} disabled={loading}>
                       {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>ENTRAR</Text>}
-                    </TouchableOpacity>
+                    </PressFeedback>
 
                     <View style={styles.dividerRow}>
                       <View style={styles.dividerLine} />
@@ -303,10 +304,10 @@ export default function LoginScreen({ navigation }) {
                       <View style={styles.dividerLine} />
                     </View>
 
-                    <TouchableOpacity style={styles.googleBtn} onPress={handleGoogleLogin} disabled={loading}>
+                    <PressFeedback style={styles.googleBtn} onPress={handleGoogleLogin} disabled={loading}>
                       <MaterialCommunityIcons name="google" size={20} color={theme.colors.purple} />
                       <Text style={styles.googleBtnText}>Continuar com Google</Text>
-                    </TouchableOpacity>
+                    </PressFeedback>
                   </View>
                 ) : (
                   <View style={styles.formContainer}>
