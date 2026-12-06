@@ -50,7 +50,7 @@ module.exports = {
     splash: {
       image: './assets/splash-icon.png',
       resizeMode: 'contain',
-      backgroundColor: '#0a050f',
+      backgroundColor: '#2E1B69',
     },
     ios: {
       supportsTablet: true,
@@ -59,7 +59,7 @@ module.exports = {
     android: {
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',
-        backgroundColor: '#0a050f',
+        backgroundColor: '#2E1B69',
       },
       edgeToEdgeEnabled: true,
       package: 'com.dresscode.app',
@@ -68,8 +68,8 @@ module.exports = {
       name: 'DressCode',
       shortName: 'DressCode',
       lang: 'pt-BR',
-      themeColor: '#160d22',
-      backgroundColor: '#0a050f',
+      themeColor: '#2E1B69',
+      backgroundColor: '#FAF9F7',
       display: 'standalone',
       orientation: 'portrait',
       favicon: './assets/favicon.png',
