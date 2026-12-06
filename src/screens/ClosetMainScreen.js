@@ -1,18 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, 
-  Dimensions, StatusBar, ActivityIndicator 
+import {
+  View, Text, StyleSheet, ScrollView, TouchableOpacity,
+  StatusBar, SafeAreaView
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import BottomNav from '../components/BottomNav';
+import Skeleton from '../components/Skeleton';
 import theme from '../theme';
 
 // ── INFRAESTRUTURA DO GOOGLE CLOUD ─────────────────────────────────────────
 import { db } from '../database/firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 
-const APP_WIDTH = Math.min(Dimensions.get('window').width, 480);
+function ArchiveSkeletonRows() {
+  return (
+    <View style={{ paddingTop: 12 }}>
+      {[0, 1, 2, 3].map((key) => (
+        <View key={key} style={styles.skeletonRow}>
+          <Skeleton width={96} height={96} borderRadius={8} />
+          <View style={{ flex: 1, gap: 8 }}>
+            <Skeleton width="60%" height={14} />
+            <Skeleton width="40%" height={12} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 export default function ClosetMainScreen({ navigation }) {
   const { user } = useAuth();
@@ -22,7 +37,7 @@ export default function ClosetMainScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
 
   /**
-   * 📜 MÉTODO NoSQL: CAPTURA DINÂMICA DE CATEGORIAS
+   * 📜 MÉTODO NoSQL: captura dinâmica de categorias
    * Coleta as coleções de estilos criadas pelo próprio usuário logado no Firestore.
    */
   const fetchClosetCategories = async () => {
@@ -40,14 +55,12 @@ export default function ClosetMainScreen({ navigation }) {
           id: doc.id,
           nome: data.nome,
           emoji: data.emoji || '✨',
-          // Fallback de imagem elegante caso o catálogo não defina uma capa fixa
-          image: data.image || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1000'
         });
       });
 
       setCategories(fetchedCategories);
     } catch (error) {
-      console.log("Erro ao carregar categorias do Closet:", error);
+      // Erro silencioso: a tela mostra o estado vazio.
     } finally {
       setLoading(false);
     }
@@ -59,11 +72,11 @@ export default function ClosetMainScreen({ navigation }) {
 
   return (
     <View style={styles.outerContainer}>
-      <View style={styles.container}>
-        <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
-      
+      <SafeAreaView style={styles.container}>
+        <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
+
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        
+
         {/* HEADER — papel, título roxo, sem imagem/gradiente */}
         <View style={styles.headerHero}>
           <View style={styles.heroTextContainer}>
@@ -78,59 +91,54 @@ export default function ClosetMainScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        {/* SEÇÃO DE CATEGORIAS (Bento Grid) */}
+        {/* Seção de categorias (lista-arquivo) */}
         <View style={styles.sectionHeader}>
           <View style={styles.divider} />
-          <Text style={styles.sectionTitle}>CATEGORIAS</Text>
+          <Text style={styles.sectionTitle}>Categorias</Text>
           <View style={styles.divider} />
         </View>
 
         {loading ? (
-          <ActivityIndicator size="large" color={theme.colors.accent} style={{ marginTop: 30 }} />
+          <ArchiveSkeletonRows />
         ) : (
-          <View style={styles.gridContainer}>
+          <View style={styles.listContainer}>
             {categories.map((cat) => (
-              <TouchableOpacity 
-                key={cat.id} 
-                style={styles.categoryCard}
+              <TouchableOpacity
+                key={cat.id}
+                style={styles.archiveRow}
                 onPress={() => navigation.navigate('ClosetCategory', { category: cat })}
               >
-                <Image source={{ uri: cat.image }} style={styles.catImg} />
-                <View style={styles.glassInfo}>
-                  <View style={{ flex: 1, paddingRight: 4 }}>
-                    <Text style={styles.catName} numberOfLines={1}>
-                      {cat.emoji} {cat.nome}
-                    </Text>
-                    <Text style={styles.catCount}>Ver Coleção</Text>
-                  </View>
-                  <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.accent} />
+                <View style={styles.archiveThumb}>
+                  <Text style={styles.archiveEmoji}>{cat.emoji}</Text>
                 </View>
+                <View style={styles.archiveInfo}>
+                  <Text style={styles.archiveName} numberOfLines={1}>{cat.nome}</Text>
+                  <Text style={styles.archiveMeta}>Ver coleção</Text>
+                </View>
+                <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.accent} />
               </TouchableOpacity>
             ))}
 
-            {/* CARD LARGO (Peças Individuais / Inventário de Estações) */}
-            <TouchableOpacity 
-              style={styles.wideCard}
+            {/* LINHA-ARQUIVO (Peças Individuais / Inventário de Estações) */}
+            <TouchableOpacity
+              style={styles.archiveRow}
               onPress={() => navigation.navigate('ClosetScreen')}
             >
-              <Image 
-                source={{ uri: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=1000' }} 
-                style={styles.catImg} 
-              />
-              <View style={styles.glassInfoWide}>
-                 <View>
-                    <Text style={styles.catName}>Peças Individuais</Text>
-                    <Text style={styles.catCount}>Explore seu inventário completo por estações</Text>
-                 </View>
-                 <MaterialCommunityIcons name="arrow-right" size={24} color={theme.colors.accent} />
+              <View style={styles.archiveThumb}>
+                <MaterialCommunityIcons name="hanger" size={28} color={theme.colors.accent} />
               </View>
+              <View style={styles.archiveInfo}>
+                <Text style={styles.archiveName}>Peças Individuais</Text>
+                <Text style={styles.archiveMeta} numberOfLines={2}>Explore seu inventário completo por estações</Text>
+              </View>
+              <MaterialCommunityIcons name="arrow-right" size={24} color={theme.colors.accent} />
             </TouchableOpacity>
           </View>
         )}
 
       </ScrollView>
         <BottomNav activeTab="Closet" />
-      </View>
+      </SafeAreaView>
     </View>
   );
 }
@@ -139,23 +147,43 @@ const styles = StyleSheet.create({
   outerContainer: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   container: { flex: 1, width: '100%', maxWidth: 480, backgroundColor: theme.colors.paper, position: 'relative', overflow: 'hidden' },
   scrollContent: { paddingBottom: 100 },
-  headerHero: { width: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingTop: 24 },
+  headerHero: { width: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   heroTextContainer: { padding: 30, paddingBottom: 8, flex: 1 },
   heroTitle: { color: theme.colors.purple, fontSize: 32, fontWeight: 'bold' },
   heroSubtitle: { color: theme.colors.secondary, fontSize: 16, marginTop: 4 },
   addBtnFloating: { backgroundColor: theme.colors.purple, width: 56, height: 56, borderRadius: 28, justifyContent: 'center', alignItems: 'center', marginRight: 30, marginBottom: 8 },
-  
+
   sectionHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginVertical: 30 },
   divider: { flex: 1, height: 1, backgroundColor: theme.colors.line },
-  sectionTitle: { color: theme.colors.secondary, fontSize: 12, letterSpacing: 3, marginHorizontal: 15 },
+  sectionTitle: { color: theme.colors.secondary, fontSize: 12, marginHorizontal: 15 },
 
-  gridContainer: { paddingHorizontal: 20, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  categoryCard: { width: (APP_WIDTH - 55) / 2, height: 240, borderRadius: 16, overflow: 'hidden', marginBottom: 15, borderWidth: 1, borderColor: theme.colors.line, backgroundColor: theme.colors.card },
-  catImg: { ...StyleSheet.absoluteFillObject, opacity: 0.85 },
-  glassInfo: { position: 'absolute', bottom: 10, left: 10, right: 10, backgroundColor: theme.colors.card, borderRadius: 12, padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: theme.colors.line },
-  catName: { color: theme.colors.ink, fontWeight: 'bold', fontSize: 14 },
-  catCount: { color: theme.colors.secondary, fontSize: 11, marginTop: 2 },
-  
-  wideCard: { width: '100%', height: 150, borderRadius: 16, overflow: 'hidden', marginTop: 10, backgroundColor: theme.colors.card, borderWidth: 1, borderColor: theme.colors.line },
-  glassInfoWide: { position: 'absolute', bottom: 15, left: 15, right: 15, backgroundColor: theme.colors.card, borderRadius: 12, padding: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: theme.colors.line }
+  listContainer: { paddingHorizontal: 20 },
+  archiveRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+    marginBottom: 12,
+    overflow: 'hidden',
+  },
+  archiveThumb: {
+    width: 96,
+    height: 96,
+    backgroundColor: theme.colors.lilacBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  archiveEmoji: { fontSize: 28 },
+  archiveInfo: { flex: 1, padding: 12, justifyContent: 'center' },
+  archiveName: { color: theme.colors.ink, fontWeight: 'bold', fontSize: 14 },
+  archiveMeta: { color: theme.colors.secondary, fontSize: 12, marginTop: 2 },
+  skeletonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginHorizontal: 20,
+    marginBottom: 12,
+  },
 });
