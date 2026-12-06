@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, TouchableOpacity, Image, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
@@ -9,6 +9,7 @@ import theme from '../theme';
  * Barra de navegação inferior — redesign "Arquivo de ateliê".
  * Fixa, full-width, 64px, fundo papel claro, borda superior de 1px (line).
  * Ativo = ícone preenchido + traço 16x2 em acento (não bolinha).
+ * Rótulo de texto 10px sob cada ícone (o botão + central continua só ícone).
  * Botão + central: círculo 48px roxo #2E1B69, sem gradiente e sem protrusão.
  * Avatar do perfil: quadrado roxo, sem anel colorido.
  * Lógica de navegação/onReselect idêntica à anterior — só muda o visual.
@@ -36,7 +37,7 @@ export default function BottomNav({ activeTab, onReselect }) {
   const isCloset = activeTab === 'Closet';
   const isProfile = activeTab === 'Profile';
 
-  const tab = (name, active, label, icon, iconActive) => (
+  const tab = (name, active, label, shortLabel, icon, iconActive) => (
     <TouchableOpacity
       style={styles.tabBtn}
       onPress={() => handleTabPress(name)}
@@ -45,9 +46,10 @@ export default function BottomNav({ activeTab, onReselect }) {
     >
       <MaterialCommunityIcons
         name={active ? iconActive : icon}
-        size={24}
+        size={20}
         color={active ? theme.colors.accent : theme.colors.purple}
       />
+      <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{shortLabel}</Text>
       {active && <View style={styles.activeBar} />}
     </TouchableOpacity>
   );
@@ -55,11 +57,10 @@ export default function BottomNav({ activeTab, onReselect }) {
   return (
     <View style={styles.bottomNavContainer} pointerEvents="box-none">
       <View style={styles.bottomNav}>
-        {tab('Vitrine', isVitrine, 'Ir para a Vitrine', 'view-grid-outline', 'view-grid')}
-        {tab('Search', isSearch, 'Buscar usuários', 'magnify', 'magnify')}
+        {tab('Vitrine', isVitrine, 'Ir para a Vitrine', 'Vitrine', 'view-grid-outline', 'view-grid')}
+        {tab('Search', isSearch, 'Buscar usuários', 'Busca', 'magnify', 'magnify')}
 
         <TouchableOpacity
-          style={styles.centerAddBtn}
           onPress={() => navigation.navigate('CreatePost', { user })}
           activeOpacity={0.88}
           accessibilityRole="button"
@@ -70,7 +71,7 @@ export default function BottomNav({ activeTab, onReselect }) {
           </View>
         </TouchableOpacity>
 
-        {tab('Closet', isCloset, 'Abrir Meu Closet', 'hanger', 'hanger')}
+        {tab('Closet', isCloset, 'Abrir Meu Closet', 'Closet', 'hanger', 'hanger')}
 
         <TouchableOpacity
           style={styles.tabBtn}
@@ -85,10 +86,11 @@ export default function BottomNav({ activeTab, onReselect }) {
           ) : (
             <MaterialCommunityIcons
               name={isProfile ? 'account' : 'account-outline'}
-              size={24}
+              size={20}
               color={isProfile ? theme.colors.accent : theme.colors.purple}
             />
           )}
+          <Text style={[styles.tabLabel, isProfile && styles.tabLabelActive]}>Perfil</Text>
           {isProfile && <View style={styles.activeBar} />}
         </TouchableOpacity>
       </View>
@@ -122,7 +124,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    cursor: 'pointer',
+  },
+  tabLabel: {
+    fontSize: 10,
+    lineHeight: 12,
+    marginTop: 2,
+    color: theme.colors.secondary,
+  },
+  tabLabelActive: {
+    color: theme.colors.accent,
+    fontWeight: '700',
   },
   // Indicador de aba ativa: traço 16x2 em acento (substitui a bolinha de 4px).
   activeBar: {
@@ -132,9 +143,6 @@ const styles = StyleSheet.create({
     height: 2,
     borderRadius: 1,
     backgroundColor: theme.colors.accent,
-  },
-  centerAddBtn: {
-    cursor: 'pointer',
   },
   addBtn: {
     width: 48,
