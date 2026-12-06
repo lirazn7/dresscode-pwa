@@ -18,6 +18,7 @@ import BottomNav from '../components/BottomNav';
 import DressCodeLogo from '../components/DressCodeLogo';
 import theme from '../theme';
 import CommentsModal from '../components/CommentsModal';
+import Skeleton from '../components/Skeleton';
 
 const STYLE_OPTIONS = [
   'Streetwear',
@@ -369,7 +370,7 @@ export default function ProfileScreen({ route, navigation }) {
           a foto é alterada no modal de edição. */}
       <View style={styles.headerTopRow}>
         <View style={styles.logoBox}>
-          <DressCodeLogo size={44} color="#fff" />
+          <DressCodeLogo size={44} color={theme.colors.white} />
         </View>
         <View style={styles.headerTopInfo}>
           <Text style={styles.headerTopHandle}>@{displayUsername}</Text>
@@ -385,7 +386,7 @@ export default function ProfileScreen({ route, navigation }) {
       {displayEstilo ? (
         <View style={styles.metaBadgesRow}>
           <View style={styles.styleBadge}>
-            <MaterialCommunityIcons name="auto-fix" size={13} color="#ddb7ff" />
+            <MaterialCommunityIcons name="auto-fix" size={13} color={theme.colors.accentSoft} />
             <Text style={styles.styleBadgeText}>{displayEstilo}</Text>
           </View>
         </View>
@@ -401,7 +402,7 @@ export default function ProfileScreen({ route, navigation }) {
 
       {displayWebsite ? (
         <TouchableOpacity style={styles.websiteLinkRow} onPress={() => handleOpenWebsite(displayWebsite)}>
-          <MaterialCommunityIcons name="link-variant" size={15} color="#ba7ef4" />
+          <MaterialCommunityIcons name="link-variant" size={15} color={theme.colors.accentSoft} />
           <Text style={styles.websiteLinkText} numberOfLines={1}>
             {displayWebsite.replace(/^https?:\/\//i, '')}
           </Text>
@@ -409,16 +410,20 @@ export default function ProfileScreen({ route, navigation }) {
       ) : null}
 
       <View style={styles.statsRow}>
-        <Text style={styles.statsLine}>
-          <Text style={styles.statNum}>{stats.posts}</Text>
-          <Text style={styles.statLab}> looks</Text>
-          {'  ·  '}
-          <Text style={styles.statNum}>{stats.followers}</Text>
-          <Text style={styles.statLab}> seguidores</Text>
-          {'  ·  '}
-          <Text style={styles.statNum}>{stats.following}</Text>
-          <Text style={styles.statLab}> seguindo</Text>
-        </Text>
+        <View style={styles.statsLine}>
+          <Text>
+            <Text style={styles.statNum}>{stats.posts}</Text>
+            <Text style={styles.statLab}> looks</Text>
+          </Text>
+          <Text>
+            <Text style={styles.statNum}>{stats.followers}</Text>
+            <Text style={styles.statLab}> seguidores</Text>
+          </Text>
+          <Text>
+            <Text style={styles.statNum}>{stats.following}</Text>
+            <Text style={styles.statLab}> seguindo</Text>
+          </Text>
+        </View>
         <View style={styles.statsLinks}>
           <TouchableOpacity onPress={() => openFollowList('followers')}>
             <Text style={styles.statsLink}>Ver seguidores</Text>
@@ -432,11 +437,11 @@ export default function ProfileScreen({ route, navigation }) {
       {isMyProfile ? (
         <View style={styles.myActionsRow}>
           <TouchableOpacity style={styles.editActionBtn} onPress={openEditProfileModal}>
-            <MaterialCommunityIcons name="account-edit-outline" size={17} color="#160d22" />
+            <MaterialCommunityIcons name="account-edit-outline" size={17} color={theme.colors.purple} />
             <Text style={styles.editActionPrimaryText}>Editar Perfil</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.closetActionBtn} onPress={() => navigation.navigate('Closet')}>
-            <MaterialCommunityIcons name="hanger" size={16} color="#fff" />
+            <MaterialCommunityIcons name="hanger" size={16} color={theme.colors.white} />
             <Text style={styles.closetActionText}>Meu Closet</Text>
           </TouchableOpacity>
         </View>
@@ -448,13 +453,13 @@ export default function ProfileScreen({ route, navigation }) {
             disabled={followLoading}
           >
             {followLoading ? (
-              <ActivityIndicator color={isFollowingProfile ? '#ddb7ff' : '#160d22'} size="small" />
+              <ActivityIndicator color={isFollowingProfile ? theme.colors.accent : theme.colors.purple} size="small" />
             ) : (
               <>
                 <MaterialCommunityIcons
                   name={isFollowingProfile ? 'account-check-outline' : 'account-plus-outline'}
                   size={16}
-                  color={isFollowingProfile ? '#ddb7ff' : '#160d22'}
+                  color={isFollowingProfile ? theme.colors.accent : theme.colors.purple}
                 />
                 <Text style={isFollowingProfile ? styles.followingActionText : styles.followActionText}>
                   {isFollowingProfile ? 'Seguindo' : 'Seguir'}
@@ -464,7 +469,7 @@ export default function ProfileScreen({ route, navigation }) {
           </TouchableOpacity>
           {profileInfo?.allowShare !== false && (
             <TouchableOpacity style={styles.secondaryActionBtn} onPress={handleShareProfile}>
-              <MaterialCommunityIcons name="share-variant-outline" size={16} color="#ddb7ff" />
+              <MaterialCommunityIcons name="share-variant-outline" size={16} color={theme.colors.accent} />
             </TouchableOpacity>
           )}
         </View>
@@ -473,7 +478,7 @@ export default function ProfileScreen({ route, navigation }) {
       </View>
       <View style={styles.sectionDivider}>
         <View style={styles.dividerLine} />
-        <Text style={styles.dividerText}>VITRINE PESSOAL</Text>
+        <Text style={styles.dividerText}>Vitrine pessoal</Text>
         <View style={styles.dividerLine} />
       </View>
     </View>
@@ -513,7 +518,18 @@ export default function ProfileScreen({ route, navigation }) {
         </View>
 
         {loading ? (
-          <ActivityIndicator size="large" color="#ba7ef4" style={{ flex: 1 }} />
+          <View style={styles.skeletonWrap}>
+            <Skeleton width="100%" height={320} borderRadius={16} />
+            {[0, 1].map((i) => (
+              <View key={i} style={styles.skeletonRow}>
+                <Skeleton width={96} height={96} borderRadius={8} />
+                <View style={styles.skeletonTextCol}>
+                  <Skeleton width="60%" height={14} />
+                  <Skeleton width="40%" height={12} />
+                </View>
+              </View>
+            ))}
+          </View>
         ) : (
           <FlatList
             ref={listRef}
@@ -525,7 +541,7 @@ export default function ProfileScreen({ route, navigation }) {
             ListHeaderComponent={renderProfileHeader}
             ListEmptyComponent={
               <View style={styles.emptyState}>
-                <MaterialCommunityIcons name="hanger" size={44} color="#443a52" />
+                <MaterialCommunityIcons name="hanger" size={44} color={theme.colors.secondary} />
                 <Text style={styles.emptyStateText}>
                   {isMyProfile
                     ? 'Você ainda não publicou nenhum look.\nToque no botão + para estrear sua vitrine!'
@@ -534,13 +550,13 @@ export default function ProfileScreen({ route, navigation }) {
               </View>
             }
             refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={handlePullToRefresh} tintColor="#ba7ef4" />
+              <RefreshControl refreshing={refreshing} onRefresh={handlePullToRefresh} tintColor={theme.colors.accent} />
             }
             contentContainerStyle={styles.listContent}
             renderItem={({ item, index }) => (
               index === 0 ? (
                 <View style={styles.postFeaturedWrap}>
-                  <Text style={styles.featuredLabel}>EM DESTAQUE</Text>
+                  <Text style={styles.featuredLabel}>Em destaque</Text>
                   <TouchableOpacity
                     style={styles.postFeatured}
                     onPress={() => setSelectedPost(item)}
@@ -606,13 +622,13 @@ export default function ProfileScreen({ route, navigation }) {
             <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setIsEditing(false)} />
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.editSheet}>
               <View style={styles.editSheetHeader}>
-                <TouchableOpacity onPress={() => setIsEditing(false)} disabled={savingProfile}>
+                <TouchableOpacity onPress={() => setIsEditing(false)} disabled={savingProfile} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
                   <Text style={styles.btnCancelText}>Cancelar</Text>
                 </TouchableOpacity>
                 <Text style={styles.editSheetTitle}>Editar Perfil</Text>
-                <TouchableOpacity onPress={handleSaveProfile} disabled={savingProfile}>
+                <TouchableOpacity onPress={handleSaveProfile} disabled={savingProfile} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
                   {savingProfile ? (
-                    <ActivityIndicator size="small" color="#ddb7ff" />
+                    <ActivityIndicator size="small" color={theme.colors.accent} />
                   ) : (
                     <Text style={styles.editSheetSaveText}>Salvar</Text>
                   )}
@@ -628,14 +644,14 @@ export default function ProfileScreen({ route, navigation }) {
                 <View style={styles.editPhotoSection}>
                   <TouchableOpacity style={styles.editPhotoCircle} onPress={handleUpdateAvatar}>
                     {uploadingAvatar ? (
-                      <ActivityIndicator color="#ba7ef4" />
+                      <ActivityIndicator color={theme.colors.accent} />
                     ) : avatarUrl ? (
                       <Image source={{ uri: avatarUrl }} style={{ width: '100%', height: '100%' }} />
                     ) : (
-                      <MaterialCommunityIcons name="account" size={38} color="#ba7ef4" />
+                      <MaterialCommunityIcons name="account" size={38} color={theme.colors.accent} />
                     )}
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={handleUpdateAvatar}>
+                  <TouchableOpacity onPress={handleUpdateAvatar} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
                     <Text style={styles.changePhotoLabel}>Alterar foto de perfil</Text>
                   </TouchableOpacity>
                 </View>
@@ -643,11 +659,11 @@ export default function ProfileScreen({ route, navigation }) {
                 {/* NOME */}
                 <Text style={styles.fieldLabel}>Nome de exibição</Text>
                 <View style={styles.fieldRow}>
-                  <MaterialCommunityIcons name="account-outline" size={19} color="#978d9d" style={{ marginRight: 10 }} />
+                  <MaterialCommunityIcons name="account-outline" size={19} color={theme.colors.secondary} style={{ marginRight: 10 }} />
                   <TextInput
                     style={styles.fieldInput}
                     placeholder="Como você quer aparecer"
-                    placeholderTextColor="#786e80"
+                    placeholderTextColor={theme.colors.secondary}
                     value={editNome}
                     onChangeText={setEditNome}
                     maxLength={45}
@@ -661,7 +677,7 @@ export default function ProfileScreen({ route, navigation }) {
                   <TextInput
                     style={styles.fieldInput}
                     placeholder="seu.username"
-                    placeholderTextColor="#786e80"
+                    placeholderTextColor={theme.colors.secondary}
                     value={editUsername}
                     onChangeText={(t) => setEditUsername(sanitizeUsernameInput(t))}
                     autoCapitalize="none"
@@ -684,7 +700,7 @@ export default function ProfileScreen({ route, navigation }) {
                     multiline
                     maxLength={150}
                     placeholder="Fale sobre suas referências, marcas favoritas e estilo..."
-                    placeholderTextColor="#786e80"
+                    placeholderTextColor={theme.colors.secondary}
                     value={editBio}
                     onChangeText={setEditBio}
                   />
@@ -712,11 +728,11 @@ export default function ProfileScreen({ route, navigation }) {
                 {/* LOCALIZAÇÃO */}
                 <Text style={styles.fieldLabel}>Localização (opcional)</Text>
                 <View style={styles.fieldRow}>
-                  <MaterialCommunityIcons name="map-marker-outline" size={19} color="#978d9d" style={{ marginRight: 10 }} />
+                  <MaterialCommunityIcons name="map-marker-outline" size={19} color={theme.colors.secondary} style={{ marginRight: 10 }} />
                   <TextInput
                     style={styles.fieldInput}
                     placeholder="Ex: São Paulo, SP"
-                    placeholderTextColor="#786e80"
+                    placeholderTextColor={theme.colors.secondary}
                     value={editLocalizacao}
                     onChangeText={setEditLocalizacao}
                     maxLength={40}
@@ -726,11 +742,11 @@ export default function ProfileScreen({ route, navigation }) {
                 {/* LINK / REDE SOCIAL */}
                 <Text style={styles.fieldLabel}>Link na Bio (opcional)</Text>
                 <View style={styles.fieldRow}>
-                  <MaterialCommunityIcons name="link-variant" size={19} color="#978d9d" style={{ marginRight: 10 }} />
+                  <MaterialCommunityIcons name="link-variant" size={19} color={theme.colors.secondary} style={{ marginRight: 10 }} />
                   <TextInput
                     style={styles.fieldInput}
                     placeholder="Ex: instagram.com/seuuser ou sua loja"
-                    placeholderTextColor="#786e80"
+                    placeholderTextColor={theme.colors.secondary}
                     value={editWebsite}
                     onChangeText={setEditWebsite}
                     autoCapitalize="none"
@@ -747,11 +763,11 @@ export default function ProfileScreen({ route, navigation }) {
                     navigation.navigate('Settings');
                   }}
                 >
-                  <MaterialCommunityIcons name="shield-lock-outline" size={18} color="#ddb7ff" />
+                  <MaterialCommunityIcons name="shield-lock-outline" size={18} color={theme.colors.accent} />
                   <Text style={styles.loginSettingsShortcutText}>
                     Configurações de Login, E-mail e Senha
                   </Text>
-                  <MaterialCommunityIcons name="chevron-right" size={18} color="#ddb7ff" />
+                  <MaterialCommunityIcons name="chevron-right" size={18} color={theme.colors.accent} />
                 </TouchableOpacity>
               </ScrollView>
             </KeyboardAvoidingView>
@@ -768,12 +784,12 @@ export default function ProfileScreen({ route, navigation }) {
                   <Text style={styles.postDetailUser}>@{displayUsername}</Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                     {isMyProfile && (
-                      <TouchableOpacity onPress={() => handleDeletePost(selectedPost)} style={{ padding: 4 }}>
-                        <MaterialCommunityIcons name="trash-can-outline" size={22} color="#ff6b81" />
+                      <TouchableOpacity onPress={() => handleDeletePost(selectedPost)} style={{ padding: 12 }}>
+                        <MaterialCommunityIcons name="trash-can-outline" size={22} color={theme.colors.danger} />
                       </TouchableOpacity>
                     )}
-                    <TouchableOpacity onPress={() => setSelectedPost(null)} style={{ padding: 4 }}>
-                      <MaterialCommunityIcons name="close" size={24} color="#ddb7ff" />
+                    <TouchableOpacity onPress={() => setSelectedPost(null)} style={{ padding: 12 }}>
+                      <MaterialCommunityIcons name="close" size={24} color={theme.colors.secondary} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -782,7 +798,7 @@ export default function ProfileScreen({ route, navigation }) {
                   <Image source={{ uri: selectedPost.imageuri }} style={styles.postDetailImg} resizeMode="cover" />
                   <View style={styles.postDetailBody}>
                     <View style={styles.postDetailLikes}>
-                      <MaterialCommunityIcons name="heart" size={20} color="#ddb7ff" />
+                      <MaterialCommunityIcons name="heart" size={20} color={theme.colors.accent} />
                       <Text style={styles.postDetailLikesText}>{selectedPost.likes_count || 0} {selectedPost.likes_count === 1 ? 'amei' : 'amaram'}</Text>
                       <TouchableOpacity
                         style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 14, paddingVertical: 2 }}
@@ -792,8 +808,8 @@ export default function ProfileScreen({ route, navigation }) {
                           setCommentPostId(targetId);
                         }}
                       >
-                        <MaterialCommunityIcons name="chat-outline" size={19} color="#ddb7ff" />
-                        <Text style={[styles.postDetailLikesText, { color: '#ddb7ff', marginLeft: 5 }]}>
+                        <MaterialCommunityIcons name="chat-outline" size={19} color={theme.colors.accent} />
+                        <Text style={[styles.postDetailLikesText, { color: theme.colors.accent, marginLeft: 5 }]}>
                           {selectedPost.comments_count || 0} comentários
                         </Text>
                       </TouchableOpacity>
@@ -803,7 +819,7 @@ export default function ProfileScreen({ route, navigation }) {
                     ) : null}
                     {selectedPost.marcas ? (
                       <View style={styles.postDetailChip}>
-                        <MaterialCommunityIcons name="tag-outline" size={13} color="#ba7ef4" />
+                        <MaterialCommunityIcons name="tag-outline" size={13} color={theme.colors.accent} />
                         <Text style={styles.postDetailChipText}>{selectedPost.marcas}</Text>
                       </View>
                     ) : null}
@@ -848,15 +864,25 @@ export default function ProfileScreen({ route, navigation }) {
             <View style={[styles.modalContent, { width: '100%', maxWidth: 420, maxHeight: '70%' }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                 <Text style={[styles.modalHeader, { marginBottom: 0 }]}>{followListModal.title}</Text>
-                <TouchableOpacity onPress={() => setFollowListModal((prev) => ({ ...prev, visible: false }))}>
-                  <MaterialCommunityIcons name="close" size={24} color="#ddb7ff" />
+                <TouchableOpacity onPress={() => setFollowListModal((prev) => ({ ...prev, visible: false }))} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+                  <MaterialCommunityIcons name="close" size={24} color={theme.colors.secondary} />
                 </TouchableOpacity>
               </View>
 
               {followListModal.loading ? (
-                <ActivityIndicator color="#ba7ef4" style={{ marginVertical: 30 }} />
+                <View style={{ gap: 12, marginVertical: 8 }}>
+                  {[0, 1, 2].map((i) => (
+                    <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      <Skeleton width={42} height={42} borderRadius={8} />
+                      <View style={{ flex: 1, gap: 6 }}>
+                        <Skeleton width="50%" height={14} />
+                        <Skeleton width="35%" height={12} />
+                      </View>
+                    </View>
+                  ))}
+                </View>
               ) : followListModal.users.length === 0 ? (
-                <Text style={{ color: '#978d9d', textAlign: 'center', marginVertical: 24 }}>
+                <Text style={{ color: theme.colors.secondary, textAlign: 'center', marginVertical: 24 }}>
                   Nenhum perfil encontrado.
                 </Text>
               ) : (
@@ -875,14 +901,14 @@ export default function ProfileScreen({ route, navigation }) {
                         {u.avatar_url ? (
                           <Image source={{ uri: u.avatar_url }} style={{ width: '100%', height: '100%' }} />
                         ) : (
-                          <MaterialCommunityIcons name="account" size={20} color="#ba7ef4" />
+                          <MaterialCommunityIcons name="account" size={20} color={theme.colors.accent} />
                         )}
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={{ color: '#e5e2e1', fontWeight: 'bold', fontSize: 14 }}>@{u.username}</Text>
-                        <Text style={{ color: '#978d9d', fontSize: 12 }}>{u.nome}</Text>
+                        <Text style={{ color: theme.colors.ink, fontWeight: 'bold', fontSize: 14 }}>@{u.username}</Text>
+                        <Text style={{ color: theme.colors.secondary, fontSize: 12 }}>{u.nome}</Text>
                       </View>
-                      <MaterialCommunityIcons name="chevron-right" size={20} color="#978d9d" />
+                      <MaterialCommunityIcons name="chevron-right" size={20} color={theme.colors.secondary} />
                     </TouchableOpacity>
                   )}
                 />
@@ -910,24 +936,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 18,
-    paddingTop: Platform.OS === 'web' ? 14 : (Platform.OS === 'ios' ? 10 : 32),
+    paddingTop: Platform.OS === 'web' ? 16 : (Platform.OS === 'ios' ? 50 : 35),
     paddingBottom: 12,
     width: '100%',
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.line,
     backgroundColor: theme.colors.paper,
   },
-  iconBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', cursor: 'pointer' },
+  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   settingsBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#fff',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: theme.colors.card,
     borderWidth: 1,
     borderColor: theme.colors.line,
     alignItems: 'center',
     justifyContent: 'center',
-    cursor: 'pointer',
   },
   topLogo: { color: theme.colors.purple, fontSize: 16, fontWeight: '700', letterSpacing: 0.4 },
   gridList: { flex: 1, width: '100%' },
@@ -947,64 +972,29 @@ const styles = StyleSheet.create({
   logoBox: {
     width: 64,
     height: 52,
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.28)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   headerTopInfo: { flex: 1, marginLeft: 12 },
-  headerTopHandle: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  headerTopHandle: { color: theme.colors.white, fontSize: 15, fontWeight: '700' },
   headerTopMeta: { color: theme.colors.onPurpleMuted, fontSize: 12, marginTop: 2 },
-  avatarRow: { marginTop: 16, marginBottom: 12 },
-  avatarSquare: {
-    width: 72,
-    height: 72,
-    borderRadius: 8,
-    overflow: 'hidden',
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarImg: { width: '100%', height: '100%' },
-  avatarFallback: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center', backgroundColor: '#160d22' },
-  editAvatarBadge: {
-    position: 'absolute',
-    bottom: 6,
-    right: 6,
-    backgroundColor: 'rgba(22, 13, 34, 0.9)',
-    borderRadius: 12,
-    padding: 5,
-    borderWidth: 1,
-    borderColor: 'rgba(221,183,255,0.35)',
-  },
-  profileName: { color: '#fff', fontSize: 30, fontWeight: '800' },
-  profileHandle: { color: theme.colors.accentSoft, fontSize: 14, letterSpacing: 0.6, marginTop: 2, marginBottom: 8 },
+  profileName: { color: theme.colors.white, fontSize: 30, fontWeight: '800' },
   metaBadgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, marginBottom: 10 },
   styleBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(186,126,244,0.14)',
+    backgroundColor: 'rgba(221,183,255,0.14)',
     paddingHorizontal: 11,
     paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: 'rgba(221,183,255,0.22)',
   },
-  styleBadgeText: { color: '#ddb7ff', fontSize: 11, fontWeight: '700' },
-  locationBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#160d22',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-  },
-  locationBadgeText: { color: '#978d9d', fontSize: 11, fontWeight: '600' },
+  styleBadgeText: { color: theme.colors.accentSoft, fontSize: 12, fontWeight: '700' },
   bioDisplay: { color: theme.colors.onPurpleBio, fontSize: 14, lineHeight: 20 },
   bioPlaceholder: { color: theme.colors.onPurpleMuted, fontStyle: 'italic' },
   websiteLinkRow: {
@@ -1014,9 +1004,8 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingVertical: 4,
     maxWidth: '100%',
-    cursor: 'pointer',
   },
-  websiteLinkText: { color: '#fff', fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
+  websiteLinkText: { color: theme.colors.white, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
   statsRow: {
     width: '100%',
     alignItems: 'flex-start',
@@ -1025,21 +1014,20 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.25)',
   },
-  statsLine: { color: '#fff', fontSize: 14 },
+  statsLine: { flexDirection: 'row', gap: 16, alignItems: 'center' },
   statsLinks: { flexDirection: 'row', gap: 16, marginTop: 8 },
   statsLink: { color: theme.colors.accentSoft, fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
-  statNum: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+  statNum: { color: theme.colors.white, fontSize: 16, fontWeight: 'bold' },
   statLab: { color: theme.colors.onPurpleMuted, fontSize: 12, fontWeight: '600' },
   myActionsRow: { flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 16 },
   editActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: theme.colors.card,
     paddingHorizontal: 22,
     height: 46,
-    borderRadius: 25,
-    cursor: 'pointer',
+    borderRadius: theme.radius.pill,
   },
   editActionPrimaryText: { color: theme.colors.purple, fontSize: 13, fontWeight: 'bold', marginLeft: 7 },
   closetActionBtn: {
@@ -1049,83 +1037,75 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     paddingHorizontal: 18,
     height: 46,
-    borderRadius: 25,
+    borderRadius: theme.radius.pill,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.45)',
-    cursor: 'pointer',
   },
-  closetActionText: { color: '#fff', fontSize: 13, fontWeight: '600', marginLeft: 7 },
+  closetActionText: { color: theme.colors.white, fontSize: 13, fontWeight: '600', marginLeft: 7 },
   secondaryActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#160d22',
+    backgroundColor: theme.colors.lilacBg,
     paddingHorizontal: 18,
     height: 46,
-    borderRadius: 25,
+    borderRadius: theme.radius.pill,
     borderWidth: 1,
-    borderColor: 'rgba(221,183,255,0.22)',
-    cursor: 'pointer',
+    borderColor: theme.colors.line,
   },
-  secondaryActionText: { color: '#e5e2e1', fontSize: 13, fontWeight: '600', marginLeft: 7 },
   followActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: theme.colors.card,
     paddingHorizontal: 28,
     height: 46,
-    borderRadius: 25,
+    borderRadius: theme.radius.pill,
     minWidth: 120,
     justifyContent: 'center',
-    cursor: 'pointer',
   },
   followActionText: { color: theme.colors.purple, fontSize: 13, fontWeight: 'bold', marginLeft: 8 },
   followingActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#160d22',
+    backgroundColor: theme.colors.lilacBg,
     paddingHorizontal: 28,
     height: 46,
-    borderRadius: 25,
+    borderRadius: theme.radius.pill,
     borderWidth: 1,
-    borderColor: 'rgba(221,183,255,0.35)',
+    borderColor: theme.colors.line,
     minWidth: 120,
     justifyContent: 'center',
-    cursor: 'pointer',
   },
-  followingActionText: { color: '#ddb7ff', fontSize: 13, fontWeight: 'bold', marginLeft: 8 },
+  followingActionText: { color: theme.colors.accent, fontSize: 13, fontWeight: 'bold', marginLeft: 8 },
   emptyState: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 40 },
-  emptyStateText: { color: '#978d9d', fontSize: 13, marginTop: 12, textAlign: 'center', lineHeight: 20 },
+  emptyStateText: { color: theme.colors.secondary, fontSize: 13, marginTop: 12, textAlign: 'center', lineHeight: 20 },
   sectionDivider: { flexDirection: 'row', alignItems: 'center', width: '100%', paddingHorizontal: 20, marginTop: 22, marginBottom: 14 },
   dividerLine: { flex: 1, height: 1, backgroundColor: theme.colors.line },
-  dividerText: { color: theme.colors.accent, fontSize: 10, letterSpacing: 3, marginHorizontal: 15, fontWeight: '700' },
+  dividerText: { color: theme.colors.accent, fontSize: 12, marginHorizontal: 15, fontWeight: '700' },
   listContent: { paddingBottom: 115 },
   postCard: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
+    backgroundColor: theme.colors.white,
     borderRadius: theme.radius.md,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: theme.colors.line,
     marginHorizontal: 16,
     marginBottom: 12,
-    cursor: 'pointer',
   },
   postFeaturedWrap: { marginHorizontal: 16, marginBottom: 12 },
   featuredLabel: {
     color: theme.colors.accent,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
-    letterSpacing: 2,
     marginBottom: 8,
   },
   postFeatured: {
-    backgroundColor: '#fff',
+    backgroundColor: theme.colors.white,
     borderRadius: theme.radius.md,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: theme.colors.line,
-    cursor: 'pointer',
   },
   postFeaturedImg: { width: '100%', height: 320 },
   gridImg: { width: 96, height: 96 },
@@ -1133,8 +1113,8 @@ const styles = StyleSheet.create({
   postArchiveCaption: { color: theme.colors.ink, fontSize: 14, fontWeight: '600', lineHeight: 19 },
   postArchiveMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 6 },
   postArchiveLikes: { color: theme.colors.accent, fontSize: 12, fontWeight: '700' },
-  postArchiveDate: { color: theme.colors.muted, fontSize: 12 },
-  postTag: { color: theme.colors.accent, fontSize: 11, fontWeight: 'bold', maxWidth: '65%' },
+  postArchiveDate: { color: theme.colors.secondary, fontSize: 12 },
+  postTag: { color: theme.colors.accent, fontSize: 12, fontWeight: 'bold', maxWidth: '65%' },
 
   // MODAL EDITAR PERFIL (BOTTOM SHEET)
   editModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'flex-end', alignItems: 'center' },
@@ -1142,11 +1122,11 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 480,
     maxHeight: '90%',
-    backgroundColor: '#160d22',
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
+    backgroundColor: theme.colors.card,
+    borderTopLeftRadius: theme.radius.md,
+    borderTopRightRadius: theme.radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(221,183,255,0.16)',
+    borderColor: theme.colors.line,
   },
   editSheetHeader: {
     flexDirection: 'row',
@@ -1155,101 +1135,99 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.07)',
+    borderBottomColor: theme.colors.line,
   },
-  editSheetTitle: { color: '#e5e2e1', fontSize: 17, fontWeight: 'bold' },
-  editSheetSaveText: { color: '#ddb7ff', fontSize: 15, fontWeight: 'bold' },
+  editSheetTitle: { color: theme.colors.ink, fontSize: 17, fontWeight: 'bold' },
+  editSheetSaveText: { color: theme.colors.accent, fontSize: 15, fontWeight: 'bold' },
   editSheetBody: { padding: 20, paddingBottom: 40 },
   editPhotoSection: { alignItems: 'center', marginBottom: 20 },
   editPhotoCircle: {
     width: 82,
     height: 82,
-    borderRadius: 41,
-    borderWidth: 2,
-    borderColor: '#ba7ef4',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
     overflow: 'hidden',
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.lilacBg,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 8,
   },
-  changePhotoLabel: { color: '#ddb7ff', fontSize: 13, fontWeight: '600' },
-  fieldLabel: { color: '#c8c0ce', fontSize: 12, fontWeight: '700', marginBottom: 6, marginTop: 12 },
+  changePhotoLabel: { color: theme.colors.accent, fontSize: 13, fontWeight: '600' },
+  fieldLabel: { color: theme.colors.secondary, fontSize: 12, fontWeight: '700', marginBottom: 6, marginTop: 12 },
   labelWithCounter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, marginBottom: 6 },
-  counterText: { color: '#978d9d', fontSize: 11 },
+  counterText: { color: theme.colors.secondary, fontSize: 12 },
   fieldRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#131313',
-    borderRadius: 12,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.md,
     height: 48,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.colors.line,
   },
-  atSign: { color: '#ba7ef4', fontSize: 16, fontWeight: '700', marginRight: 6 },
+  atSign: { color: theme.colors.accent, fontSize: 16, fontWeight: '700', marginRight: 6 },
   fieldInput: {
     flex: 1,
     height: '100%',
     paddingVertical: 0,
-    color: '#e5e2e1',
+    color: theme.colors.ink,
     fontSize: 16,
     outlineStyle: 'none',
     backgroundColor: 'transparent',
   },
-  fieldHelper: { color: '#978d9d', fontSize: 11, marginTop: 5, lineHeight: 15 },
+  fieldHelper: { color: theme.colors.secondary, fontSize: 12, marginTop: 5, lineHeight: 15 },
   bioFieldBox: {
-    backgroundColor: '#131313',
-    borderRadius: 12,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.md,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: theme.colors.line,
   },
-  bioTextArea: { color: '#e5e2e1', fontSize: 16, minHeight: 72, textAlignVertical: 'top', outlineStyle: 'none' },
+  bioTextArea: { color: theme.colors.ink, fontSize: 16, minHeight: 72, textAlignVertical: 'top', outlineStyle: 'none' },
   styleChipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   styleChipOption: {
     paddingHorizontal: 13,
     paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
-    cursor: 'pointer',
+    borderColor: theme.colors.line,
   },
   styleChipOptionActive: {
-    backgroundColor: 'rgba(186,126,244,0.22)',
-    borderColor: '#ba7ef4',
+    backgroundColor: theme.colors.lilacBg,
+    borderColor: theme.colors.accent,
   },
-  styleChipOptionText: { color: '#978d9d', fontSize: 12, fontWeight: '600' },
-  styleChipOptionTextActive: { color: '#ddb7ff', fontWeight: '700' },
+  styleChipOptionText: { color: theme.colors.secondary, fontSize: 12, fontWeight: '600' },
+  styleChipOptionTextActive: { color: theme.colors.accent, fontWeight: '700' },
   loginSettingsShortcut: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     marginTop: 24,
     padding: 14,
-    borderRadius: 14,
-    backgroundColor: 'rgba(186, 126, 244, 0.08)',
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.lilacBg,
     borderWidth: 1,
-    borderColor: 'rgba(221, 183, 255, 0.18)',
-    cursor: 'pointer',
+    borderColor: theme.colors.line,
   },
-  loginSettingsShortcutText: { flex: 1, color: '#ddb7ff', fontSize: 13, fontWeight: '600' },
+  loginSettingsShortcutText: { flex: 1, color: theme.colors.accent, fontSize: 13, fontWeight: '600' },
 
   // OUTROS MODAIS
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'center', alignItems: 'center', padding: 20 },
-  modalContent: { backgroundColor: '#160d22', borderRadius: 20, padding: 24, borderWidth: 1, borderColor: 'rgba(221,183,255,0.14)' },
-  modalHeader: { color: '#e5e2e1', fontSize: 19, fontWeight: 'bold', marginBottom: 18 },
-  btnCancelText: { color: '#978d9d', fontWeight: 'bold', fontSize: 14 },
+  modalContent: { backgroundColor: theme.colors.card, borderRadius: theme.radius.md, padding: 24, borderWidth: 1, borderColor: theme.colors.line },
+  modalHeader: { color: theme.colors.ink, fontSize: 19, fontWeight: 'bold', marginBottom: 18 },
+  btnCancelText: { color: theme.colors.secondary, fontWeight: 'bold', fontSize: 14 },
   postDetailModal: {
     width: '100%',
     maxWidth: 430,
     maxHeight: '86%',
-    backgroundColor: '#160d22',
-    borderRadius: 24,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.md,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(221,183,255,0.15)',
+    borderColor: theme.colors.line,
   },
   postDetailHeader: {
     flexDirection: 'row',
@@ -1258,43 +1236,53 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomColor: theme.colors.line,
   },
-  postDetailUser: { color: '#e5e2e1', fontWeight: 'bold', fontSize: 15 },
-  postDetailImg: { width: '100%', height: 380, backgroundColor: '#131313' },
+  postDetailUser: { color: theme.colors.ink, fontWeight: 'bold', fontSize: 15 },
+  postDetailImg: { width: '100%', height: 380, backgroundColor: theme.colors.lilacBg },
   postDetailBody: { padding: 16 },
   postDetailLikes: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
-  postDetailLikesText: { color: '#e5e2e1', fontSize: 13, fontWeight: '600' },
-  postDetailCaption: { color: '#c8c0ce', fontSize: 14, lineHeight: 20, marginBottom: 10 },
+  postDetailLikesText: { color: theme.colors.ink, fontSize: 13, fontWeight: '600' },
+  postDetailCaption: { color: theme.colors.secondary, fontSize: 14, lineHeight: 20, marginBottom: 10 },
   postDetailChip: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(186,126,244,0.12)',
+    backgroundColor: theme.colors.lilacBg,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 12,
+    borderRadius: theme.radius.sm,
     gap: 6,
   },
-  postDetailChipText: { color: '#ddb7ff', fontSize: 12, fontWeight: '700' },
+  postDetailChipText: { color: theme.colors.accent, fontSize: 12, fontWeight: '700' },
   followUserRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.05)',
+    borderBottomColor: theme.colors.line,
     gap: 12,
-    cursor: 'pointer',
   },
   followUserAvatar: {
     width: 42,
     height: 42,
-    borderRadius: 21,
-    borderWidth: 1.5,
-    borderColor: '#ba7ef4',
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
     overflow: 'hidden',
-    backgroundColor: '#131313',
+    backgroundColor: theme.colors.lilacBg,
     justifyContent: 'center',
     alignItems: 'center',
   },
+  skeletonWrap: { flex: 1, paddingHorizontal: 16, paddingTop: 8, gap: 12 },
+  skeletonRow: {
+    flexDirection: 'row',
+    gap: 12,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+    overflow: 'hidden',
+  },
+  skeletonTextCol: { flex: 1, justifyContent: 'center', gap: 8, paddingVertical: 12, paddingRight: 12 },
 });
