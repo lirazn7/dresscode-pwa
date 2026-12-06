@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
+  Easing,
   Modal,
   Platform,
   Pressable,
@@ -10,13 +12,71 @@ import {
   View,
 } from 'react-native';
 import theme from '../theme';
+import { useReducedMotion, motionTokens } from '../motion';
 
 /**
  * Intercepta Alert.alert no navegador (react-native-web) para exibir diálogos
  * fiéis à identidade visual do DressCode e disparar os callbacks onPress.
  */
+
+const ENTER_DURATION = 250;
+
+// Entrada padrão dos modais/sheets: conteúdo sobe 24→0 com fade (250ms) e
+// backdrop faz fade (200ms). Saída instantânea (o Modal fecha direto).
+// Sem animação com reduced motion.
+function useModalEnter(visible) {
+  const reducedMotion = useReducedMotion();
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const contentOpacity = useRef(new Animated.Value(0)).current;
+  const contentTranslateY = useRef(new Animated.Value(24)).current;
+
+  useEffect(() => {
+    if (!visible) {
+      backdropOpacity.setValue(0);
+      contentOpacity.setValue(0);
+      contentTranslateY.setValue(24);
+      return;
+    }
+    if (reducedMotion) {
+      backdropOpacity.setValue(1);
+      contentOpacity.setValue(1);
+      contentTranslateY.setValue(0);
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(backdropOpacity, {
+        toValue: 1,
+        duration: motionTokens.durations.fade,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentOpacity, {
+        toValue: 1,
+        duration: ENTER_DURATION,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentTranslateY, {
+        toValue: 0,
+        duration: ENTER_DURATION,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [visible, reducedMotion, backdropOpacity, contentOpacity, contentTranslateY]);
+
+  return {
+    backdropOpacity,
+    contentStyle: {
+      opacity: contentOpacity,
+      transform: [{ translateY: contentTranslateY }],
+    },
+  };
+}
+
 export default function WebAlertBridge() {
   const [dialog, setDialog] = useState(null);
+  const { backdropOpacity, contentStyle } = useModalEnter(!!dialog);
 
   useEffect(() => {
     if (Platform.OS !== 'web') return undefined;
@@ -53,10 +113,13 @@ export default function WebAlertBridge() {
   };
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={() => setDialog(null)}>
+    <Modal visible transparent animationType="none" onRequestClose={() => setDialog(null)}>
       <View style={styles.overlay}>
+        <Animated.View
+          style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(5, 2, 10, 0.68)', opacity: backdropOpacity }]}
+        />
         <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setDialog(null)} />
-        <View style={styles.sheet}>
+        <Animated.View style={[styles.sheet, contentStyle]}>
           <View style={styles.dragHandle} />
           <Text style={styles.title}>{dialog.title}</Text>
           {dialog.message ? <Text style={styles.message}>{dialog.message}</Text> : null}
@@ -88,7 +151,7 @@ export default function WebAlertBridge() {
               );
             })}
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -97,7 +160,7 @@ export default function WebAlertBridge() {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(5, 2, 10, 0.68)',
+    backgroundColor: 'transparent',
     justifyContent: 'flex-end',
     alignItems: 'center',
   },
