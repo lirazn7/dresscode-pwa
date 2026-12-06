@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  Animated, Easing,
   View, Text, StyleSheet, FlatList, Image, useWindowDimensions,
   TouchableOpacity, ActivityIndicator, Modal, TextInput, Platform, StatusBar, SafeAreaView,
   KeyboardAvoidingView, Alert, RefreshControl, ScrollView, Pressable, Linking, Share
@@ -18,6 +19,65 @@ import BottomNav from '../components/BottomNav';
 import theme from '../theme';
 import CommentsModal from '../components/CommentsModal';
 import Skeleton from '../components/Skeleton';
+import { useReducedMotion, motionTokens } from '../motion';
+
+
+const ENTER_DURATION = 250;
+
+// Entrada padrão dos modais/sheets: conteúdo sobe 24→0 com fade (250ms) e
+// backdrop faz fade (200ms). Saída instantânea (o Modal fecha direto).
+// Sem animação com reduced motion.
+function useModalEnter(visible) {
+  const reducedMotion = useReducedMotion();
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const contentOpacity = useRef(new Animated.Value(0)).current;
+  const contentTranslateY = useRef(new Animated.Value(24)).current;
+
+  useEffect(() => {
+    if (!visible) {
+      backdropOpacity.setValue(0);
+      contentOpacity.setValue(0);
+      contentTranslateY.setValue(24);
+      return;
+    }
+    if (reducedMotion) {
+      backdropOpacity.setValue(1);
+      contentOpacity.setValue(1);
+      contentTranslateY.setValue(0);
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(backdropOpacity, {
+        toValue: 1,
+        duration: motionTokens.durations.fade,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentOpacity, {
+        toValue: 1,
+        duration: ENTER_DURATION,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentTranslateY, {
+        toValue: 0,
+        duration: ENTER_DURATION,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [visible, reducedMotion, backdropOpacity, contentOpacity, contentTranslateY]);
+
+  return {
+    backdropOpacity,
+    contentStyle: {
+      opacity: contentOpacity,
+      transform: [{ translateY: contentTranslateY }],
+    },
+  };
+}
+
+const AnimatedKeyboardAvoidingView = Animated.createAnimatedComponent(KeyboardAvoidingView);
 
 const STYLE_OPTIONS = [
   'Streetwear',
@@ -86,6 +146,11 @@ export default function ProfileScreen({ route, navigation }) {
 
   // Modal de lista de Seguidores / Seguindo
   const [followListModal, setFollowListModal] = useState({ visible: false, title: '', users: [], loading: false });
+
+  // Entrada animada dos 3 modais (padrão useModalEnter)
+  const editEnter = useModalEnter(isEditing);
+  const postEnter = useModalEnter(!!selectedPost);
+  const followEnter = useModalEnter(followListModal.visible);
 
   const populateEditFields = (info) => {
     setEditNome(info?.nome || '');
@@ -628,10 +693,13 @@ export default function ProfileScreen({ route, navigation }) {
         />
 
         {/* MODAL COMPLETO: EDITAR PERFIL PÚBLICO */}
-        <Modal visible={isEditing} animationType="slide" transparent onRequestClose={() => setIsEditing(false)}>
+        <Modal visible={isEditing} animationType="none" transparent onRequestClose={() => setIsEditing(false)}>
           <View style={styles.editModalOverlay}>
+            <Animated.View
+              style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.75)', opacity: editEnter.backdropOpacity }]}
+            />
             <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setIsEditing(false)} />
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.editSheet}>
+            <AnimatedKeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.editSheet, editEnter.contentStyle]}>
               <View style={styles.editSheetHeader}>
                 <TouchableOpacity onPress={() => setIsEditing(false)} disabled={savingProfile} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
                   <Text style={styles.btnCancelText}>Cancelar</Text>
@@ -781,16 +849,19 @@ export default function ProfileScreen({ route, navigation }) {
                   <MaterialCommunityIcons name="chevron-right" size={18} color={theme.colors.accent} />
                 </TouchableOpacity>
               </ScrollView>
-            </KeyboardAvoidingView>
+            </AnimatedKeyboardAvoidingView>
           </View>
         </Modal>
 
         {/* MODAL DETALHE DO POST */}
-        <Modal visible={!!selectedPost} animationType="fade" transparent onRequestClose={() => setSelectedPost(null)}>
+        <Modal visible={!!selectedPost} animationType="none" transparent onRequestClose={() => setSelectedPost(null)}>
           <View style={styles.modalOverlay}>
+            <Animated.View
+              style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.82)', opacity: postEnter.backdropOpacity }]}
+            />
             <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setSelectedPost(null)} />
             {selectedPost && (
-              <View style={styles.postDetailModal}>
+              <Animated.View style={[styles.postDetailModal, postEnter.contentStyle]}>
                 <View style={styles.postDetailHeader}>
                   <Text style={styles.postDetailUser}>@{displayUsername}</Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -836,7 +907,7 @@ export default function ProfileScreen({ route, navigation }) {
                     ) : null}
                   </View>
                 </ScrollView>
-              </View>
+              </Animated.View>
             )}
           </View>
         </Modal>
@@ -847,6 +918,7 @@ export default function ProfileScreen({ route, navigation }) {
           postId={commentPostId}
           currentUser={currentUser}
           onClose={() => setCommentPostId(null)}
+
           onCommentCountChange={(postId, nextCount) => {
             setUserPosts((prev) =>
               prev.map((p) => (p.id === postId ? { ...p, comments_count: nextCount } : p))
@@ -863,16 +935,19 @@ export default function ProfileScreen({ route, navigation }) {
         {/* MODAL SEGUIDORES / SEGUINDO */}
         <Modal
           visible={followListModal.visible}
-          animationType="fade"
+          animationType="none"
           transparent
           onRequestClose={() => setFollowListModal((prev) => ({ ...prev, visible: false }))}
         >
           <View style={styles.modalOverlay}>
+            <Animated.View
+              style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.82)', opacity: followEnter.backdropOpacity }]}
+            />
             <Pressable
               style={StyleSheet.absoluteFillObject}
               onPress={() => setFollowListModal((prev) => ({ ...prev, visible: false }))}
             />
-            <View style={[styles.modalContent, { width: '100%', maxWidth: 420, maxHeight: '70%' }]}>
+            <Animated.View style={[styles.modalContent, { width: '100%', maxWidth: 420, maxHeight: '70%' }, followEnter.contentStyle]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                 <Text style={[styles.modalHeader, { marginBottom: 0 }]}>{followListModal.title}</Text>
                 <TouchableOpacity onPress={() => setFollowListModal((prev) => ({ ...prev, visible: false }))} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
@@ -924,7 +999,7 @@ export default function ProfileScreen({ route, navigation }) {
                   )}
                 />
               )}
-            </View>
+            </Animated.View>
           </View>
         </Modal>
       </SafeAreaView>
@@ -1131,7 +1206,7 @@ const styles = StyleSheet.create({
   postTag: { color: theme.colors.accent, fontSize: 12, fontWeight: 'bold', maxWidth: '65%' },
 
   // MODAL EDITAR PERFIL (BOTTOM SHEET)
-  editModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'flex-end', alignItems: 'center' },
+  editModalOverlay: { flex: 1, backgroundColor: 'transparent', justifyContent: 'flex-end', alignItems: 'center' },
   editSheet: {
     width: '100%',
     maxWidth: 480,
@@ -1229,7 +1304,7 @@ const styles = StyleSheet.create({
   loginSettingsShortcutText: { flex: 1, color: theme.colors.accent, fontSize: 13, fontWeight: '600' },
 
   // OUTROS MODAIS
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  modalOverlay: { flex: 1, backgroundColor: 'transparent', justifyContent: 'center', alignItems: 'center', padding: 20 },
   modalContent: { backgroundColor: theme.colors.card, borderRadius: theme.radius.md, padding: 24, borderWidth: 1, borderColor: theme.colors.line },
   modalHeader: { color: theme.colors.ink, fontSize: 19, fontWeight: 'bold', marginBottom: 18 },
   btnCancelText: { color: theme.colors.secondary, fontWeight: 'bold', fontSize: 14 },
