@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Animated,
   Easing,
@@ -18,7 +18,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { getComments, addComment, deleteComment } from '../services/postService';
 import { useReducedMotion, motionTokens } from '../motion';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 
 
 const ENTER_DURATION = 250;
@@ -86,6 +86,8 @@ export default function CommentsModal({
   onCommentCountChange,
   onNavigateProfile,
 }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const [comments, setComments] = useState([]);
   const [loadingList, setLoadingList] = useState(false);
   const [sending, setSending] = useState(false);
@@ -227,14 +229,14 @@ export default function CommentsModal({
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               accessibilityLabel="Fechar comentários"
             >
-              <MaterialCommunityIcons name="close" size={22} color={theme.colors.purple} />
+              <MaterialCommunityIcons name="close" size={22} color={theme.colors.purpleText} />
             </TouchableOpacity>
           </View>
 
           {/* Lista rolável de comentários */}
           {loadingList ? (
             <View style={styles.loadingWrap}>
-              <ActivityIndicator size="small" color={theme.colors.accent} />
+              <ActivityIndicator size="small" color={theme.colors.accentText} />
             </View>
           ) : (
             <FlatList
@@ -325,9 +327,9 @@ export default function CommentsModal({
                 ]}
               >
                 {sending ? (
-                  <ActivityIndicator size="small" color="#fff" />
+                  <ActivityIndicator size="small" color={theme.colors.white} />
                 ) : (
-                  <MaterialCommunityIcons name="send" size={18} color="#fff" />
+                  <MaterialCommunityIcons name="send" size={18} color={theme.colors.white} />
                 )}
               </Pressable>
             </View>
@@ -338,7 +340,8 @@ export default function CommentsModal({
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'transparent',
@@ -394,7 +397,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.sm,
   },
   countBadgeText: {
-    color: theme.colors.accent,
+    color: theme.colors.accentText,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -448,7 +451,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   commentUser: {
-    color: theme.colors.accent,
+    color: theme.colors.accentText,
     fontWeight: '700',
     fontSize: 13,
   },
@@ -504,4 +507,5 @@ const styles = StyleSheet.create({
   sendBtnPressed: {
     transform: [{ scale: 0.94 }],
   },
-});
+  });
+}
