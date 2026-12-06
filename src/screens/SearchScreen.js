@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   View, Text, TextInput, StyleSheet, FlatList, Image,
   TouchableOpacity, SafeAreaView, StatusBar, Alert, Platform, Pressable
@@ -11,10 +11,12 @@ import { toggleFollow } from '../services/postService';
 import BottomNav from '../components/BottomNav';
 import DressCodeLogo from '../components/DressCodeLogo';
 import Skeleton from '../components/Skeleton';
-import theme from '../theme';
+import { useTheme } from '../themeContext';
 import { PressFeedback } from '../motion';
 
 export default function SearchScreen({ navigation }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const { user: currentUser } = useAuth();
   const currentUserId = currentUser?.uid || currentUser?.id;
 
@@ -144,7 +146,7 @@ export default function SearchScreen({ navigation }) {
               <Image source={{ uri: item.avatar_url }} style={styles.avatarImg} />
             ) : (
               <View style={styles.avatarFallback}>
-                <MaterialCommunityIcons name="account" size={24} color={theme.colors.accent} />
+                <MaterialCommunityIcons name="account" size={24} color={theme.colors.accentText} />
               </View>
             )}
           </View>
@@ -179,7 +181,7 @@ export default function SearchScreen({ navigation }) {
             <Text style={styles.pageTitle}>Busca</Text>
           </View>
           <Pressable style={styles.searchBox} onPress={() => inputRef.current?.focus()}>
-            <MaterialCommunityIcons name="magnify" size={22} color={theme.colors.purple} style={styles.searchIcon} />
+            <MaterialCommunityIcons name="magnify" size={22} color={theme.colors.purpleText} style={styles.searchIcon} />
             <TextInput
               ref={inputRef}
               style={styles.searchInput}
@@ -257,7 +259,7 @@ export default function SearchScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(theme) { return StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.colors.paper, alignItems: 'center', justifyContent: 'center' },
   responsiveContainer: {
     flex: 1,
@@ -282,7 +284,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   pageTitle: {
-    color: '#fff',
+    color: theme.colors.white,
     fontSize: 20,
     fontWeight: '700',
   },
@@ -362,12 +364,12 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.accent,
   },
   followBtnText: {
-    color: '#fff',
+    color: theme.colors.white,
     fontSize: 12,
     fontWeight: 'bold',
   },
   followingBtnText: {
-    color: theme.colors.accent,
+    color: theme.colors.accentText,
   },
   emptyText: { color: theme.colors.secondary, textAlign: 'center', marginTop: 14, fontSize: 14 },
   placeholderState: { alignItems: 'center', marginTop: 64, paddingHorizontal: 30 },
@@ -385,3 +387,4 @@ const styles = StyleSheet.create({
   },
   skeletonRowText: { flex: 1, gap: 8 },
 });
+}
