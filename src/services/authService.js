@@ -37,7 +37,11 @@ async function ensureUserProfile(firebaseUser) {
   const userSnap = await getDoc(userRef);
 
   if (userSnap.exists()) {
-    return userSnap.data();
+    const profile = userSnap.data();
+    // Garante o mapeamento público @username -> e-mail (contas antigas
+    // ainda não têm esse documento).
+    try { await ensureUsernameMapping(firebaseUser.uid, profile.username, profile.email || firebaseUser.email); } catch (_) {}
+    return profile;
   }
 
   const email = firebaseUser.email || '';
@@ -56,7 +60,18 @@ async function ensureUserProfile(firebaseUser) {
   };
 
   await setDoc(userRef, userData);
+  try { await ensureUsernameMapping(firebaseUser.uid, userData.username, userData.email); } catch (_) {}
   return userData;
+}
+
+// Mapeamento público @username -> e-mail, para o login por @username
+// funcionar antes de existir uma sessão: a coleção 'users' só pode ser
+// lida por quem já está logado (firestore.rules), então o app resolve o
+// username nesta coleção, que tem leitura pública e guarda só uid e e-mail.
+export async function ensureUsernameMapping(uid, username, email) {
+  if (!uid || !username || !email) return;
+  const cleanUsername = String(username).trim().toLowerCase();
+  await setDoc(doc(db, 'usernames', cleanUsername), { uid, email: String(email).trim().toLowerCase() }, { merge: true });
 }
 
 function useGoogleAuthRequestNative() {
@@ -104,4 +119,5 @@ export async function handleGoogleSignIn(promptAsync) {
     Alert.alert('Erro', 'Não foi possível entrar com o Google. Tente novamente.');
     return null;
   }
+}
 }
