@@ -2,7 +2,7 @@ import React, { useState, useRef, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar,
   KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Animated, Dimensions,
-  ScrollView, Pressable
+  ScrollView, Pressable, Keyboard
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
@@ -11,7 +11,7 @@ import { useTheme } from '../themeContext';
 import { PressFeedback } from '../motion';
 
 import { auth, db, isFirebaseConfigured } from '../database/firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, fetchSignInMethodsForEmail } from 'firebase/auth';
 import { doc, setDoc, getDoc, getDocs, collection, query, where } from 'firebase/firestore';
 import { handleGoogleSignIn, useGoogleAuthRequest } from '../services/authService';
 
@@ -21,7 +21,6 @@ export default function LoginScreen({ navigation }) {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const { signIn } = useAuth();
-  const { height: SCREEN_HEIGHT } = Dimensions.get('window');
   const [, , promptAsync] = useGoogleAuthRequest();
 
   const [isRegisterMode, setIsRegisterMode] = useState(false);
@@ -53,18 +52,13 @@ export default function LoginScreen({ navigation }) {
   const logoOpacity = useRef(new Animated.Value(1)).current;
   const loaderOpacity = useRef(new Animated.Value(0)).current;
   const headerLayoutRef = useRef(null);
+  const headerRef = useRef(null);
 
   const handleHeaderLayout = (e) => {
     headerLayoutRef.current = e.nativeEvent.layout;
   };
 
-  const runWelcomeTransition = (userData) => {
-    const layout = headerLayoutRef.current;
-    // Calcula o quanto a logo precisa descer para ficar centralizada verticalmente na tela
-    const targetTranslateY = layout
-      ? (SCREEN_HEIGHT / 2) - (layout.y + layout.height / 2)
-      : SCREEN_HEIGHT * 0.3;
-
+  const startWelcomeAnimation = (userData, targetTranslateY) => {
     Animated.parallel([
       Animated.timing(cardOpacity, { toValue: 0, duration: 450, useNativeDriver: true }),
       Animated.timing(logoTranslateY, { toValue: targetTranslateY, duration: 700, useNativeDriver: true }),
@@ -80,6 +74,32 @@ export default function LoginScreen({ navigation }) {
         });
       }, 1400);
     });
+  };
+
+  const runWelcomeTransition = (userData) => {
+    // Fecha o teclado antes de medir: com ele aberto a viewport encolhe e a
+    // posição medida do cabeçalho sai errada, deixando a logo no topo.
+    Keyboard.dismiss();
+    // Espera a viewport voltar ao tamanho normal e mede a posição real da
+    // logo na tela, em vez de usar a medida guardada pelo onLayout.
+    setTimeout(() => {
+      const screenHeight = Dimensions.get('window').height;
+      const animateWith = (pageY, height) => {
+        const targetTranslateY = (screenHeight / 2) - (pageY + height / 2);
+        startWelcomeAnimation(userData, targetTranslateY);
+      };
+      if (headerRef.current?.measure) {
+        headerRef.current.measure((_x, _y, _width, height, _pageX, pageY) => {
+          animateWith(pageY, height);
+        });
+      } else {
+        const layout = headerLayoutRef.current;
+        const targetTranslateY = layout
+          ? (screenHeight / 2) - (layout.y + layout.height / 2)
+          : screenHeight * 0.3;
+        startWelcomeAnimation(userData, targetTranslateY);
+      }
+    }, 350);
   };
 
   const toggleMode = () => {
@@ -135,6 +155,27 @@ export default function LoginScreen({ navigation }) {
         resolvedEmail = foundData.email.trim().toLowerCase();
       }
 
+      // Conta criada só com o Google não tem senha no Firebase: avisa antes
+      // de tentar o login, em vez do genérico "senha incorretos".
+      let signInMethods = [];
+      try {
+        signInMethods = await fetchSignInMethodsForEmail(auth, resolvedEmail);
+      } catch (_) {
+        signInMethods = [];
+      }
+      if (signInMethods.length > 0 && !signInMethods.includes('password')) {
+        setLoading(false);
+        return Alert.alert(
+          'Conta criada com o Google',
+          'Essa conta ainda não tem senha, porque foi criada com o Google. Cria uma senha pelo link que eu te mando, ou entra com o Google.',
+          [
+            { text: 'Criar uma senha', onPress: handleForgotPassword },
+            { text: 'Entrar com Google', onPress: handleGoogleLogin },
+            { text: 'Cancelar', style: 'cancel' },
+          ]
+        );
+      }
+
       const userCredential = await signInWithEmailAndPassword(auth, resolvedEmail, password);
       const user = userCredential.user;
       const userDoc = await getDoc(doc(db, 'users', user.uid));
@@ -146,12 +187,17 @@ export default function LoginScreen({ navigation }) {
       }
     } catch (e) {
       console.log(e);
-      Alert.alert('Acesso Negado', 'E-mail/@username ou senha incorretos.');
+      if (e?.code === 'auth/too-many-requests') {
+        Alert.alert('Muitas tentativas', 'Espera um pouco e tenta de novo, ou usa "Esqueceu sua senha?".');
+      } else if (e?.code === 'auth/user-disabled') {
+        Alert.alert('Conta desativada', 'Essa conta foi desativada. Fala com o suporte do DressCode.');
+      } else {
+        Alert.alert('Acesso Negado', 'E-mail/@username ou senha incorretos. Se a conta foi criada com o Google, toque em "Esqueceu sua senha?" para criar uma senha.');
+      }
     } finally {
       setLoading(false);
     }
   };
-
   const handleGoogleLogin = async () => {
     setLoading(true);
     try {
@@ -223,6 +269,7 @@ export default function LoginScreen({ navigation }) {
           >
 
             <Animated.View
+              ref={headerRef}
               style={[
                 styles.header,
                 { transform: [{ translateY: logoTranslateY }, { scale: logoScale }], opacity: logoOpacity }
