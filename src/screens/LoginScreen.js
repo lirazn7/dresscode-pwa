@@ -13,7 +13,7 @@ import { PressFeedback } from '../motion';
 import { auth, db, isFirebaseConfigured } from '../database/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, fetchSignInMethodsForEmail } from 'firebase/auth';
 import { doc, setDoc, getDoc, getDocs, collection, query, where } from 'firebase/firestore';
-import { handleGoogleSignIn, useGoogleAuthRequest } from '../services/authService';
+import { handleGoogleSignIn, useGoogleAuthRequest, ensureUsernameMapping } from '../services/authService';
 
 const usernameRegex = /^[a-zA-Z0-9._]{3,30}$/;
 
@@ -139,20 +139,22 @@ export default function LoginScreen({ navigation }) {
       const isEmailFormat = rawIdentifier.includes('@') && !rawIdentifier.startsWith('@') && rawIdentifier.includes('.');
       if (!isEmailFormat) {
         const cleanUsername = rawIdentifier.replace(/^@/, '');
-        const qUser = query(collection(db, 'users'), where('username', '==', cleanUsername));
-        const snap = await getDocs(qUser);
-
-        if (snap.empty) {
+        // A coleção 'users' só pode ser lida por quem já está logado, então
+        // o @username é resolvido na coleção pública 'usernames' (uid + e-mail).
+        const mappingSnap = await getDoc(doc(db, 'usernames', cleanUsername));
+        if (!mappingSnap.exists()) {
           setLoading(false);
-          return Alert.alert('Conta não encontrada', `Não encontramos nenhum perfil com @${cleanUsername}.`);
+          return Alert.alert(
+            'Username ainda não vinculado',
+            `Não encontramos @${cleanUsername} no login por username. Entra com teu e-mail uma vez para vincular, depois o @username passa a funcionar.`
+          );
         }
-
-        const foundData = snap.docs[0].data();
-        if (!foundData?.email) {
+        const mapping = mappingSnap.data();
+        if (!mapping?.email) {
           setLoading(false);
           return Alert.alert('Erro', 'Esta conta não possui um e-mail vinculado para login com senha.');
         }
-        resolvedEmail = foundData.email.trim().toLowerCase();
+        resolvedEmail = mapping.email.trim().toLowerCase();
       }
 
       // Conta criada só com o Google não tem senha no Firebase: avisa antes
@@ -181,7 +183,12 @@ export default function LoginScreen({ navigation }) {
       const userDoc = await getDoc(doc(db, 'users', user.uid));
 
       if (userDoc.exists()) {
-        runWelcomeTransition({ uid: user.uid, ...userDoc.data() });
+        const profile = userDoc.data();
+        // Vincula o @username ao e-mail para os próximos logins por username.
+        // Melhor esforço: se a regra nova ainda não foi aplicada no Firebase,
+        // o login segue normalmente e a vinculação acontece depois.
+        try { await ensureUsernameMapping(user.uid, profile.username, profile.email); } catch (_) {}
+        runWelcomeTransition({ uid: user.uid, ...profile });
       } else {
         Alert.alert('Erro', 'Perfil não encontrado no banco.');
       }
@@ -198,7 +205,7 @@ export default function LoginScreen({ navigation }) {
       setLoading(false);
     }
   };
-  
+
   const handleGoogleLogin = async () => {
     setLoading(true);
     try {
@@ -225,10 +232,20 @@ export default function LoginScreen({ navigation }) {
     setLoading(true);
 
     try {
-      const q = query(collection(db, 'users'), where('username', '==', cleanedUsername));
-      const querySnapshot = await getDocs(q);
+      // O @username é único se não existir mapeamento público para ele.
+      // A consulta na coleção 'users' só vale depois do login, então aqui
+      // ela é só um reforço: se barrar por falta de permissão, ignora.
+      const mappingSnap = await getDoc(doc(db, 'usernames', cleanedUsername));
+      let taken = mappingSnap.exists();
+      if (!taken) {
+        try {
+          const q = query(collection(db, 'users'), where('username', '==', cleanedUsername));
+          const querySnapshot = await getDocs(q);
+          taken = !querySnapshot.empty;
+        } catch (_) {}
+      }
 
-      if (!querySnapshot.empty) {
+      if (taken) {
         setLoading(false);
         return Alert.alert('Erro', 'Este Username já está em uso.');
       }
@@ -246,6 +263,7 @@ export default function LoginScreen({ navigation }) {
       };
 
       await setDoc(doc(db, 'users', user.uid), userData);
+      try { await ensureUsernameMapping(user.uid, cleanedUsername, userData.email); } catch (_) {}
 
       Alert.alert('Sucesso!', 'Conta criada com sucesso!', [
         { text: 'Fazer Login', onPress: toggleMode }
