@@ -120,4 +120,3 @@ export async function handleGoogleSignIn(promptAsync) {
     return null;
   }
 }
-}
