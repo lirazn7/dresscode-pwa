@@ -9,7 +9,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // ── IMPORTAÇÃO DA INFRAESTRUTURA DO GOOGLE CLOUD ───────────────────────────
 import { db } from '../database/firebase';
-import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { ensureUsernameMapping } from '../services/authService';
 
 export default function SetUsernameScreen({ navigation }) {
   const theme = useTheme();
@@ -61,6 +62,15 @@ export default function SetUsernameScreen({ navigation }) {
       await updateDoc(userDocRef, {
         username: finalUsername
       });
+
+      // Move o mapeamento público de @username: apaga o antigo e cria o novo.
+      try {
+        const oldUsername = (user?.username || '').trim().toLowerCase();
+        if (oldUsername && oldUsername !== finalUsername) {
+          await deleteDoc(doc(db, 'usernames', oldUsername));
+        }
+        await ensureUsernameMapping(secureUserId, finalUsername, user?.email);
+      } catch (_) {}
 
       // 📱 PASSO 3: Atualizar a sessão local do telemóvel
       const updatedUser = { ...user, username: finalUsername };
