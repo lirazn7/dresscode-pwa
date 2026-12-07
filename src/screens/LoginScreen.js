@@ -198,6 +198,7 @@ export default function LoginScreen({ navigation }) {
       setLoading(false);
     }
   };
+  
   const handleGoogleLogin = async () => {
     setLoading(true);
     try {
