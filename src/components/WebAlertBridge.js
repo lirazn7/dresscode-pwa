@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
   Alert,
   Animated,
-  Easing,
   Modal,
   Platform,
   Pressable,
@@ -12,67 +11,12 @@ import {
   View,
 } from 'react-native';
 import { useTheme } from '../themeContext';
-import { useReducedMotion, motionTokens } from '../motion';
+import { useModalEnter } from '../motion';
 
 /**
  * Intercepta Alert.alert no navegador (react-native-web) para exibir diálogos
  * fiéis à identidade visual do DressCode e disparar os callbacks onPress.
  */
-
-const ENTER_DURATION = 250;
-
-// Entrada padrão dos modais/sheets: conteúdo sobe 24→0 com fade (250ms) e
-// backdrop faz fade (200ms). Saída instantânea (o Modal fecha direto).
-// Sem animação com reduced motion.
-function useModalEnter(visible) {
-  const reducedMotion = useReducedMotion();
-  const backdropOpacity = useRef(new Animated.Value(0)).current;
-  const contentOpacity = useRef(new Animated.Value(0)).current;
-  const contentTranslateY = useRef(new Animated.Value(24)).current;
-
-  useEffect(() => {
-    if (!visible) {
-      backdropOpacity.setValue(0);
-      contentOpacity.setValue(0);
-      contentTranslateY.setValue(24);
-      return;
-    }
-    if (reducedMotion) {
-      backdropOpacity.setValue(1);
-      contentOpacity.setValue(1);
-      contentTranslateY.setValue(0);
-      return;
-    }
-    Animated.parallel([
-      Animated.timing(backdropOpacity, {
-        toValue: 1,
-        duration: motionTokens.durations.fade,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(contentOpacity, {
-        toValue: 1,
-        duration: ENTER_DURATION,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(contentTranslateY, {
-        toValue: 0,
-        duration: ENTER_DURATION,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [visible, reducedMotion, backdropOpacity, contentOpacity, contentTranslateY]);
-
-  return {
-    backdropOpacity,
-    contentStyle: {
-      opacity: contentOpacity,
-      transform: [{ translateY: contentTranslateY }],
-    },
-  };
-}
 
 export default function WebAlertBridge() {
   const theme = useTheme();
